@@ -94,6 +94,7 @@ import { needsFacing, facingIntent, previewGrid, pieceDir, underframeActions, re
 import { EquipReplaceDialog, replaceRequest, replaceIntent } from '../ui/equipReplace.js';
 import { pauseAvailable, isPaused, frozenNow } from '../ui/matchStatus.js';
 import { pieceTile } from '../render/drag.js';
+import { SquadCommand } from '../ui/squadCommand.js';
 import {
   phaseMode, phaseBanner, isCombatPhase, showDeadPill, isBossPhase, placementContext, canPlace, boardTargets, dropIntent,
   snapHud, activeBubbles, shortcutFor, shortcutBlocked, closesOnFieldPress, phaseTotalSeconds, homeFieldId, ownFieldId, normalizeSp, sortedPlayers,
@@ -1322,7 +1323,19 @@ function MatchScreen() {
         self=${Number.isFinite(priv?.lp) ? { lp: priv.lp, pending: liveLpNow.pending, unite: liveLpNow.unite, left: liveLpNow.left } : null}
         observe=${cc ? { canObserve: (p) => observeTarget(p, pub, myId, { observing: watchingOther, ownDone: localDone }), observing: watchingOther, onBack: backHome } : null} />
 
-      <div class="gm__effects"><${EffectsList} effects=${watchingOther && field ? (field.effects ?? null) : priv?.effects} /></div>
+      <div class="gm__effects">
+        ${phase === PHASE.PREP && !watchingOther && priv?.squadCommand ? html`<${SquadCommand}
+          state=${priv.squadCommand} editable=${editable && !facing && !drag && !pen} view=${view} pieces=${placeCtx?.pieces}
+          confirmTarget=${async (command, uid) => {
+            if (command.id !== 'mutation') return {};
+            const ctx = live.current.placeCtx;
+            const req = replaceRequest(ctx, { t: 'g.equip', fields: { itemUid: command.itemUid, targetUid: uid }, confirmReplace: true }, gd.chess, gd.item);
+            if (!req) return {};
+            const replaceUid = await openReplaceRef.current(req);
+            return Number.isInteger(replaceUid) ? { replaceUid } : null;
+          }} />` : null}
+        <${EffectsList} effects=${watchingOther && field ? (field.effects ?? null) : priv?.effects} />
+      </div>
 
       ${watchingOther && !combat ? html`<div class="gm__watching" role="status">
         <${GIcon} name="eye" /><span>正在查看 <b>${watchedName}</b> 的阵地（只读）</span>

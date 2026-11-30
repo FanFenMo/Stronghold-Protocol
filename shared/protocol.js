@@ -330,6 +330,8 @@ export const C2S = {
   'g.bandFocus': { bandId: nullable(isId), $optional: ['bandId'] },
   'g.buy': { slot: (v) => isInt(v, 0, 15) },
   'g.refresh': {},
+  'g.squadPick': { id: isId, round: (v) => isInt(v, 1, 999) },
+  'g.squadUse': { id: isId, round: (v) => isInt(v, 1, 999), uid: isUid, replaceUid: isUid, $optional: ['uid', 'replaceUid'] },
   'g.freeze': {},
   'g.levelUp': {},
   'g.sell': { uid: isUid },

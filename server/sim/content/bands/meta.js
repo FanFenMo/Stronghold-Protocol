@@ -151,22 +151,31 @@ K.prep_finish_char_bond_add_layer = (ps) => ({
   },
 });
 
-K.band_first_self_refresh_present_char = (ps) => ({
+export function preferBondInShop(ctx, bond, need) {
+  const idx = chessSlots(ctx);
+  const slots = ctx.shopSlots();
+  let have = idx.filter((i) => hasBond(ctx, slots[i].id, bond)).length;
+  const others = ctx.rng.shuffle(idx.filter((i) => !hasBond(ctx, slots[i].id, bond)));
+  for (const i of others) {
+    if (have >= need) break;
+    const id = rollBond(ctx, bond);
+    if (!id) break;
+    ctx.setShopSlot(i, { kind: 'chess', id });
+    have++;
+  }
+}
+
+K.band_first_self_refresh_present_char = ([p]) => ({
   onRefresh(ctx) {
-    const p = ps[0];
-    if ((ctx.roundStats().refreshes || 0) > 2) return;
-    const need = Math.max(1, int(p.count, 1));
-    const idx = chessSlots(ctx);
-    const slots = ctx.shopSlots();
-    let have = idx.filter((i) => hasBond(ctx, slots[i].id, p.bond)).length;
-    const others = ctx.rng.shuffle(idx.filter((i) => !hasBond(ctx, slots[i].id, p.bond)));
-    for (const i of others) {
-      if (have >= need) break;
-      const id = rollBond(ctx, p.bond);
-      if (!id) break;
-      ctx.setShopSlot(i, { kind: 'chess', id });
-      have++;
-    }
+    if ((ctx.roundStats().refreshes || 0) <= 2) preferBondInShop(ctx, p.bond, Math.max(1, int(p.count, 1)));
+  },
+});
+
+K.squad_extra_promotion_reward = () => ({
+  onMerge(ctx, ev) {
+    if (ev.kind !== 'chess' || ctx.counter('band:bonus:round') === ctx.round) return;
+    ctx.setCounter('band:bonus:round', ctx.round);
+    ctx.offerChess(null, { source: 'merge', label: '二重奏' });
   },
 });
 

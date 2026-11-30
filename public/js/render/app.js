@@ -1807,6 +1807,11 @@ export async function createFieldView(host, options = {}) {
       return () => listeners.get(name)?.delete(fn);
     },
     off(name, fn) { listeners.get(name)?.delete(fn); },
+    pickPieceUid(clientX, clientY) {
+      if (destroyed || document.elementFromPoint(clientX, clientY) !== canvas) return null;
+      const bounds = canvas.getBoundingClientRect();
+      return pieceAt(clientX - bounds.left, clientY - bounds.top)?.uid ?? null;
+    },
     pieceScreenRect(uid) {
       let v = views.get('p:' + uid);
       if (!v) for (const x of views.values()) if (x.uid === uid || x.info?.uid === uid || x.id === uid) { v = x; break; }

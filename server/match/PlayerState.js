@@ -86,6 +86,7 @@ import { createRng, deriveSeed } from '../sim/rng.js';
 import { newTrophyShopState, prepareTrophyRound, grantTrophyRound, trophySixShop } from './trophyShop.js';
 import { TROPHY_UNITY_NAME, TROPHY_UNITY_DESC } from '../../shared/trophyMystery.js';
 import { COLUMBIA_BOND, COLUMBIA_TECH_LAYERS, COLUMBIA_TECH_ITEMS, columbiaTechCount, columbiaTechItemId } from '../../shared/columbia.js';
+import { beginSquadRound, squadCommandView } from './squadCommands.js';
 
 const HAND_SIZE = GEO.HAND_SIZE;
 const TEMP_SIZE = GEO.TEMP_SIZE;
@@ -997,7 +998,7 @@ export class PlayerState {
     return OK;
   }
 
-  refresh() {
+  refresh(applyCommand = null) {
     const g = this._gate(); if (g) return g;
     const free = this.shop.freeRefreshes > 0;
     const price = free ? 0 : this.gd.refreshPrice;
@@ -1008,6 +1009,7 @@ export class PlayerState {
     this.stats.refreshes++;
     this.round.refreshes++;
     this.m.dispatch(this, 'onRefresh', { slots: this.shop.slots, free, price });
+    applyCommand?.();
     if (trophySixShop(this)) {
       this.shop.slots = this.shop.slots.map(slot => slot && slot.kind === 'chess' && this.gd.tierOf(slot.id) === 6
         ? slot : this._rollChessSlot());
@@ -1549,6 +1551,7 @@ export class PlayerState {
   startRound(r) {
     prepareTrophyRound(this, r);
     this.round = { refreshes: 0, buys: 0, sells: 0, spent: 0, gainedChess: 0, arts: 0 };
+    beginSquadRound(this, r);
     this.pendingLayerGains = null; // settled (or lapsed) at the last SETTLE
     if (r > 1) this.shop.upgradePrice = Math.max(0, this.shop.upgradePrice - 1);
     // onIncome handlers may rewrite ev.income / ev.pending (e.g. 老鲤 withholds R1–R2 income until R3)
@@ -1752,6 +1755,7 @@ export class PlayerState {
       lp: this.lp,
       funds: this.funds,
       bandId: this.bandId,
+      squadCommand: squadCommandView(this),
       ready: this.ready,
       canReady: this.alive && this.tempEmpty && this.m.phase === PHASE.PREP,
       shop: {

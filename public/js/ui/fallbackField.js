@@ -473,6 +473,10 @@ export function createFallbackView(host, opts = {}) {
       return () => listeners.get(type)?.delete(fn);
     },
     off(type, fn) { listeners.get(type)?.delete(fn); },
+    pickPieceUid(clientX, clientY) {
+      const piece = document.elementFromPoint(clientX, clientY)?.closest('[data-uid]');
+      return piece && root.contains(piece) ? Number(piece.dataset.uid) : null;
+    },
     pieceScreenRect(uid) {
       const el = root.querySelector(`[data-uid="${Number(uid)}"]`);
       return el ? el.getBoundingClientRect() : null;

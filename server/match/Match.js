@@ -135,6 +135,7 @@ import { PHASE, ERR, EMOTES, EMOTE_COOLDOWN_MS, GEO, modeIdFor, layerGainRoom } 
 import { Battle } from '../sim/Battle.js';
 import { DataSource } from '../sim/simdata.js';
 import { createRng, deriveSeed } from '../sim/rng.js';
+import { pickSquadCommand, playFollowerCommand, useSquadCommand } from './squadCommands.js';
 import { GameData } from './gamedata.js';
 import { RealScheduler } from './scheduler.js';
 import { SharedPool, drawDisabledBonds } from './pool.js';
@@ -1118,6 +1119,8 @@ export class Match {
       case 'g.bandFocus': return this.bandFocus(ps, msg.bandId ?? null);
       case 'g.buy': return ps.buy(msg.slot);
       case 'g.refresh': return ps.refresh();
+      case 'g.squadPick': return pickSquadCommand(ps, msg.id, msg.round);
+      case 'g.squadUse': return useSquadCommand(ps, msg.id, msg.round, msg.uid, msg.replaceUid);
       case 'g.freeze': return ps.freeze();
       case 'g.levelUp': return ps.levelUp();
       case 'g.sell': return ps.sell(msg.uid);
@@ -1836,6 +1839,7 @@ export class Match {
     };
     this.later(this.scaled(DELAYS.BOT_ACTION + i * DELAYS.BOT_STAGGER), () => {
       if (!valid()) return;
+      playFollowerCommand(ps);
       drive(botPrepBeginSteps(this, ps), '', (job) => {
         if (!job) { end(null); return; }
         const slice = () => {

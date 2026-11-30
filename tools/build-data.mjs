@@ -41,6 +41,7 @@ import { statusKey, composeUnitRecord, standInRecord, unitForm } from '../shared
 import { extendedGrid } from '../shared/loadoutRecord.js';
 import { FULL_RANK, atRank, stripPotential } from '../shared/potential.js';
 import { applyCustomData } from './custom-data.mjs';
+import { applySquadCommandData } from './squad-data.mjs';
 import { applyTrophyShopData } from './trophy-shop-data.mjs';
 import { applyColumbiaData } from './columbia-data.mjs';
 import { COLUMBIA_NORMAL_OPERATORS, applyColumbiaRoster } from './columbia-roster-data.mjs';
@@ -4119,6 +4120,7 @@ async function main() {
   errors.push(...attachPotential(passes));
   const custom = JSON.parse(await readFile(join(ROOT, 'tools/data/custom-operators.json'), 'utf8'));
   applyCustomData(files, custom);
+  applySquadCommandData(files);
   applyExpandedRoster(files, custom, (ranks, id) => withPotentialData(ranks, id, errors));
   applyColumbiaRoster(files, (ranks, id) => withPotentialData(ranks, id, errors));
   applyColumbiaData(files);

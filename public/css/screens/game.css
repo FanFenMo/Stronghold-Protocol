@@ -330,6 +330,33 @@
    the effects column follows, or the count runs into it on phones */
 .gm.has-readywhy .gm__effects { top: calc(2.4rem + max(.3rem, 16px)); }
 .effects { display: flex; flex-direction: column; align-items: flex-end; gap: .08rem; }
+.squad-command {
+  display: flex; flex-direction: column; align-items: flex-end; gap: .06rem;
+  margin: 0 0 .16rem auto; width: max-content; max-width: min(4rem, 60vw);
+}
+.squad-command--choice { align-items: stretch; }
+.squad-command button, .squad-command__passive {
+  display: flex; align-items: center; justify-content: space-between; gap: .16rem;
+  min-height: max(.45rem, 34px); padding: .07rem .13rem; background: #14201e; color: var(--text-hi);
+  border: 1px solid var(--mint-800); border-radius: .07rem; font-size: calc(.16 * var(--t)); font-weight: 700;
+  white-space: nowrap;
+}
+.squad-command button:not(:disabled):hover, .squad-command button[aria-pressed="true"] {
+  border-color: var(--mint-500); color: var(--mint-400);
+}
+.squad-command button:focus-visible { outline: 2px solid var(--mint-500); outline-offset: 2px; }
+.squad-command button:disabled { opacity: .62; }
+.squad-command__drag:not(:disabled) { touch-action: none; cursor: grab; }
+.squad-command__label, .squad-command__status, .squad-command small {
+  color: var(--text-lo); font-weight: 500; font-size: max(.13rem, 11px);
+}
+.squad-command__status, .squad-command__label { padding: .03rem .08rem; background: #0a100ee8; }
+.squad-command__aim {
+  position: fixed; z-index: 10; transform: translate(.17rem, -.3rem); pointer-events: none;
+  padding: .06rem .12rem; border: 1px solid var(--mint-800); border-radius: .06rem;
+  background: #10221f; color: var(--text-hi); font-size: calc(.16 * var(--t)); white-space: nowrap;
+}
+.squad-command__aim.is-valid { border-color: var(--mint-400); color: var(--mint-400); }
 .effect {
   position: relative; width: .5rem; height: .5rem; display: grid; place-items: center;
   background: rgba(8, 11, 10, .85); border: 1px solid var(--line-2);
