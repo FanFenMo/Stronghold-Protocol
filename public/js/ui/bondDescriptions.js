@@ -1,5 +1,6 @@
 import { prosperityHealBonus } from '../../../shared/prosperity.js';
 import { COLUMBIA_TECH_LAYERS, COLUMBIA_TECH_CAP, columbiaEquipmentBonus } from '../../../shared/columbia.js';
+import { URSUS_BOND, URSUS_DEFER_SECONDS, ursusBonuses } from '../../../shared/ursus.js';
 
 const highlight = (n, percent = false) => `<@bond.value>${Number((n * (percent ? 100 : 1)).toFixed(2))}${percent ? '%' : ''}</>`;
 
@@ -19,6 +20,13 @@ export function bondDescriptionClauses(bond, { layers = 0, tier = 0, active = fa
     clauses.push({ text: `${prefix}${text}`, active: active && tier >= neededTier && L >= minLayers });
   };
   switch (bond.bondId) {
+    case URSUS_BOND: {
+      const bonus = ursusBonuses(L, false);
+      const enhanced = ursusBonuses(L, true);
+      add(`【乌萨斯】攻击力+${highlight(bonus.atkPct, true)}，生命上限+${highlight(bonus.hpPct, true)}。击倒一名敌人增加${bonus.killLayers}层，持续至本场作战结束。`);
+      add(`击倒获得的临时层数提升至${enhanced.killLayers}。来自敌人的伤害有${highlight(enhanced.defer, true)}改为在${URSUS_DEFER_SECONDS}秒内支付，击倒对应敌人可清除余量。每秒对阻挡的敌人造成${highlight(enhanced.blockDamage, true)}攻击力的法术伤害。`, 2);
+      break;
+    }
     case 'yanShip':
       add(`【炎】干员攻击力+${value(0)}。`);
       add('开战召唤炎佑，攻击力、生命值为【炎】干员总和的30%；同时攻击3个目标，附带20%攻击力灼燃损伤，周围敌人受到20%元素脆弱，可使用祛恶之焰。', 2);

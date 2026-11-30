@@ -116,6 +116,7 @@ import { REFLECTION_KITS } from './enemies/reflection.js';
 import { FLY_KITS } from './enemies/fly.js';
 import { SPECIAL_KITS } from './enemies/special.js';
 import { LEADER_KITS } from './enemies/leaders.js';
+import { URSUS_ENEMIES } from './enemies/ursus.js';
 import { hypot } from '../detmath.js';
 
 export {
@@ -284,6 +285,7 @@ export const KITS = Object.freeze({
   ...FLY_KITS,
   ...SPECIAL_KITS,
   ...LEADER_KITS,
+  ...URSUS_ENEMIES,
 });
 
 /** Keys deliberately left to their data stats (reason). */

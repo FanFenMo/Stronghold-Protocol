@@ -76,6 +76,7 @@ import {
   remainingRoute, stayRoute, stepToward, setHits, hitCount, lpLoss, blinkForward, canCast, unbalancedNow, absorbArts, nthOf,
 } from './enemies.js';
 import { hypot, powi } from '../detmath.js';
+import { URSUS_LEADERS } from './enemies/ursus.js';
 
 // ---------------------------------------------------------------------------------------------------------------
 // constants
@@ -1157,6 +1158,7 @@ function kitDeer(ab, e) {
 // ---------------------------------------------------------------------------------------------------------------
 
 export const BOSS_KITS = Object.freeze({
+  ...URSUS_LEADERS,
   enemy_9013_acstmk: kitHelm,          // boss_1 假想敌：胄
   enemy_9013_acstmk_2: kitHelm,        // boss_8 假想敌：胄 (隐秘核心)
   enemy_9014_acstma: kitBlade,         // “斩胄之剑”

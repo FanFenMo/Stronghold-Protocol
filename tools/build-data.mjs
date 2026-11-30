@@ -44,6 +44,8 @@ import { applyCustomData } from './custom-data.mjs';
 import { applyTrophyShopData } from './trophy-shop-data.mjs';
 import { applyColumbiaData } from './columbia-data.mjs';
 import { COLUMBIA_NORMAL_OPERATORS, applyColumbiaRoster } from './columbia-roster-data.mjs';
+import { applyUrsusRoster } from './ursus-data.mjs';
+import { applyUrsusEnemies } from './ursus-enemy-data.mjs';
 import { applyExpandedRoster } from './expanded-roster-data.mjs';
 import { timesEnemySpeedMultipliers } from './enemy-balance-data.mjs';
 
@@ -4122,6 +4124,8 @@ async function main() {
   applyExpandedRoster(files, custom, (ranks, id) => withPotentialData(ranks, id, errors));
   applyColumbiaRoster(files, (ranks, id) => withPotentialData(ranks, id, errors));
   applyColumbiaData(files);
+  applyUrsusRoster(files);
+  applyUrsusEnemies(files);
   applyTrophyShopData(files);
   let total = 0;
   const sizes = {};
