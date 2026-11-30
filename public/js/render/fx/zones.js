@@ -16,6 +16,7 @@ export const ZONE_ALPHA = Object.freeze({ short: [0.28, 0.75], persist: [0.16, 0
  * （尤其是多层叠加以后）」). Short bursts and telegraphs keep their full strength.
  */
 export function zoneAlpha(zn, zones) {
+  if (zn.look === 'quiet') return zn.warn ? [0.11, 0.82] : [0.15, 0.48];
   if (zn.warn) return ZONE_ALPHA.warn;
   if (!(zn.dur > ZONE_PERSIST)) return ZONE_ALPHA.short;
   let n = 1;
@@ -116,8 +117,10 @@ export class FxZones {
     disc.anchor.set(0.5); disc.blendMode = P.BLEND_MODES.ADD; disc.tint = tint;
     const edge = new P.Sprite(this.tex.ring);
     edge.anchor.set(0.5); edge.blendMode = P.BLEND_MODES.ADD; edge.tint = tint;
+    const quiet = visual?.style === 'quiet';
+    if (quiet) disc.blendMode = edge.blendMode = P.BLEND_MODES.NORMAL;
     this._onGround(disc, y, z); this._onGround(edge, y, z);
-    this.zones.push({ disc, edge, x, y, z, r, t: 0, dur, warn, key, tint });
+    this.zones.push({ disc, edge, x, y, z, r, t: 0, dur, warn, key, tint, look: quiet ? 'quiet' : null });
     if (this.zones.length > 24) this._freeZone(this.zones.shift());
   }
 
@@ -139,12 +142,13 @@ export class FxZones {
       if (zn.look === 'alchemy') { drawAlchemyZone(this, zn); continue; }
       const k = zn.t / zn.dur;
       const grow = Math.min(1, zn.t / 0.25);
-      const rad = zn.r * (0.35 + 0.65 * easeOut(grow));
+      const quiet = zn.look === 'quiet';
+      const rad = quiet ? zn.r : zn.r * (0.35 + 0.65 * easeOut(grow));
       cam.project(zn.x, zn.y, zn.z + 0.02, p);
       cam.project(zn.x, zn.y + rad, zn.z + 0.02, q);
       const rx = p.s * rad, ry = Math.max(1, p.y - q.y);
-      const fade = k > 0.8 ? (1 - k) / 0.2 : 1;
-      const pulse = zn.warn ? 0.55 + 0.45 * Math.abs(Math.sin(zn.t * 7)) : 0.8 + 0.2 * Math.sin(zn.t * 3);
+      const fade = quiet ? Math.min(1, zn.t / 0.09, (zn.dur - zn.t) / 0.12) : k > 0.8 ? (1 - k) / 0.2 : 1;
+      const pulse = quiet ? 1 : zn.warn ? 0.55 + 0.45 * Math.abs(Math.sin(zn.t * 7)) : 0.8 + 0.2 * Math.sin(zn.t * 3);
       const [discA, edgeA] = zoneAlpha(zn, this.zones);
       zn.disc.tint = zn.edge.tint = zn.tint ?? zn.disc.tint;
       zn.disc.position.set(p.x, p.y); zn.disc.scale.set((rx * 2) / 128, (ry * 2) / 128); zn.disc.alpha = discA * fade * pulse;

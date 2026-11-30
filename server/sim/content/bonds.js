@@ -19,8 +19,8 @@ async function load(path) {
   }
 }
 
-const [core, addon, prosperity, supportMeta] = await Promise.all([load('./bonds/core.js'), load('./bonds/addon.js'), load('./bonds/prosperity.js'), load('./support/meta.js')]);
-const PARTS = Object.freeze([['bonds/core', core], ['bonds/addon', addon], ['bonds/prosperity', prosperity]]);
+const [core, addon, prosperity, ursus, supportMeta] = await Promise.all([load('./bonds/core.js'), load('./bonds/addon.js'), load('./bonds/prosperity.js'), load('./bonds/ursus.js'), load('./support/meta.js')]);
+const PARTS = Object.freeze([['bonds/core', core], ['bonds/addon', addon], ['bonds/prosperity', prosperity], ['bonds/ursus', ursus]]);
 
 function runAll(fnName, arg, pre = null) {
   let first = null;
