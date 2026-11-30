@@ -72,6 +72,27 @@ export class FxSim {
     const p = chest(at.v);
     const s = p.s;
     switch (spec.a) {
+      case 'quietZone': {
+        const warn = kind === 'ursusWarning';
+        const key = ex.key == null ? null : String(ex.key);
+        this.zone(at.x, at.y, at.z, r, col, Math.max(0.1, dur), 'soft', warn, key, { style: 'quiet' });
+        if (!warn && this.rich && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+          const ground = cam.project(at.x, at.y, at.z + 0.08, this._g);
+          for (let i = 0; i < 3; i++) {
+            const side = i - 1;
+            this.particle(kind === 'ursusFrost' ? 'shard' : 'dot', ground.x + side * ground.s * r * 0.32, ground.y, {
+              add: false, tint: col, vx: side * ground.s * 0.25, vy: -ground.s * 0.28,
+              life: 0.46 + i * 0.05, s0: ground.s / 180, s1: ground.s / 290, a0: 0.55, a1: 0,
+            });
+          }
+        }
+        break;
+      }
+      case 'quietZoneEnd': {
+        const zone = this.zones.find(item => item.look === 'quiet' && item.key === ex.key);
+        if (zone) zone.dur = Math.min(zone.dur, zone.t + 0.12);
+        break;
+      }
       case 'musicNote': {
         const q = this.ctx.cam().project(at.x, at.y, at.z + 0.65, this._q);
         const sx = q.s / 64;

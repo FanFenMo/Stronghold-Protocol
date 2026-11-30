@@ -98,6 +98,7 @@ export function subProfIconUrl(m, chess) {
 
 /** Bond glyph (tinted in CSS), or the state disc when an activation state is supplied. */
 export function bondIconUrl(m, bondId, active) {
+  if (bondId === 'ursusShip') return '/img/bonds/ursus-glyph.svg';
   const state = obj(obj(obj(m)?.bondStates)?.[bondId]);
   if (state && typeof active === 'boolean') return str(state[active ? 'active' : 'inactive']);
   return bondId ? str(obj(obj(m)?.bonds)?.[bondId]) : null;
@@ -136,6 +137,8 @@ export function tokenAvatarUrl(m, tokenId) {
 
 /** Faction (特训敌人 type) icon: `enemyTypeIcon/<icon>`. */
 export function factionIconUrl(m, iconId) {
+  if (iconId === 'ursus_lancer') return '/img/bonds/ursus-lancer.svg';
+  if (iconId === 'ursus_husk') return '/img/bonds/ursus-husk.svg';
   return iconId ? uiUrl(m, `enemyTypeIcon/${iconId}`) : null;
 }
 

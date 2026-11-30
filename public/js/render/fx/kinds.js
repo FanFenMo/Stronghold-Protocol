@@ -6,6 +6,11 @@
  * kinds fall back to a keyword guess, then to a generic sparkle (fxSpec).
  */
 export const FX_KINDS = Object.freeze({
+  ursusFrost: { a: 'quietZone', c: 0x8fc8d0, pt: true },
+  ursusEmberZone: { a: 'quietZone', c: 0xc88155, pt: true },
+  ursusWarning: { a: 'quietZone', c: 0xd69066, pt: true },
+  ursusCurrent: { a: 'quietZone', c: 0x82accf, pt: true },
+  ursusZoneEnd: { a: 'quietZoneEnd', c: 0, pt: true },
   lifeOrb: { a: 'lifeOrb', c: 0x62f08a, pt: true },
   sakikoPhysicalNote: { a: 'musicNote', c: 0xffdb7b, pt: true },
   sakikoArtsNote: { a: 'musicNote', c: 0xff65b2, pt: true },
