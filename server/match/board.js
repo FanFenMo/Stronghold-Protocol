@@ -49,7 +49,7 @@ export const pieceDir = (piece) => (piece && isDir(piece.dir) ? piece.dir : DEFA
 export const parseDir = (d) => (d === undefined || d === null ? DEFAULT_DIR : isDir(d) ? d : null);
 export const inField = (r, c) => Number.isInteger(r) && Number.isInteger(c) && r >= FIELD.r0 && r <= FIELD.r1 && c >= FIELD.c0 && c <= FIELD.c1;
 
-const OBSTACLE_ROLES = new Set(['crate', 'mound']);
+const OBSTACLE_ROLES = new Set(['crate', 'mound', 'transportLauncher']);
 const PLATFORM_ROLES = new Set(['platform']);
 /** 特制水上平台 (act1 m05, weight 0 this season): its tile takes any unit. */
 const WATER_PLATFORM_ROLES = new Set(['waterPlatform']);

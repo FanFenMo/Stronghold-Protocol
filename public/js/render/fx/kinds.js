@@ -121,6 +121,8 @@ const SILENT_PHASES = new Set(['bombed', 'warning']);
 /** Visual spec of an fx kind (see FX_KINDS); `extra.kind` / `extra.element` may pick a better colour. */
 export function fxSpec(kind, extra = {}) {
   const k = typeof kind === 'string' ? kind : '';
+  if (k === 'skillCue' && Object.hasOwn(SKILL_CUES, extra.skill)) return SKILL_CUES[extra.skill];
+  if (k === 'enemyCue' && Object.hasOwn(ENEMY_CUES, extra.enemy)) return ENEMY_CUES[extra.enemy];
   if (k === 'phase' && SILENT_PHASES.has(extra && extra.kind)) return { a: 'none', c: 0xffffff };
   let spec = FX_KINDS[k];
   if (!spec) {
@@ -133,6 +135,8 @@ export function fxSpec(kind, extra = {}) {
     if (c) spec = { ...spec, c };
   }
   if (extra && (extra.dmgType === 'arts' || /arts|magic/i.test(String(extra.kind || ''))) && spec.a === 'blast') spec = { ...spec, c: 0xc77dff };
+  const eventColor = [extra?.skill, extra?.kind, k].find(key => Object.hasOwn(EVENT_COLORS, key));
+  if (eventColor) spec = { ...spec, c: EVENT_COLORS[eventColor] };
   return spec;
 }
 
@@ -166,3 +170,48 @@ export function wallTiles(x, y, axis, rect) {
   }
   return out.filter(([r, c]) => r >= 0 && r <= 18 && c >= 0 && c <= 20);
 }
+import { SKILL_CUES } from '../../../../shared/skillCues.js';
+
+const EVENT_COLORS = Object.freeze({
+  resolve: 0x70ebd9,
+  'skadi2:transfer': 0xdf82b9,
+  'gvial2:bleed': 0xdb786e,
+  'chen3:wave': 0xe97972,
+  'chen3:respawn': 0xffa5a0,
+  'hsgma2:shield': 0xebb95b,
+  'headb2:highland': 0x83bdff,
+  'leizi2:current': 0xbfa1ff,
+  'judge:atonement': 0xe4b7eb,
+  'lumen:s1': 0x79e6b8,
+  'yu:s2': 0xffa16c,
+  wang_3: 0x90c8ff,
+  'horn:overload': 0xf2bb6b,
+  'ines:recall': 0x9f7ed4,
+  'huang:cut': 0xffae63,
+  'huang:burst': 0xff895a,
+  'mostma:s2': 0x9ba9ee,
+  'phenxi:mark': 0xf9a260,
+  lmlee_2: 0xe8c16b,
+  'sleach:flag': 0xffe0a0,
+  'mcnist:charge': 0x70d3f2,
+  'ascln:endowment': 0xd189e9,
+  'ulpia:flight': 0x81dae0,
+  'rmixer:guard': 0xeacf83,
+  manifoldCopy: 0x99dcf4,
+  manifoldSplit: 0x64c4eb,
+  echoPulse: 0xb8a7ee,
+  royalDecree: 0xe4c176,
+  samiDoom: 0xa294da,
+  wdrrlFirst: 0xe9846d,
+});
+
+export const ENEMY_CUES = Object.freeze({
+  enemy_10141_xdpeng_2: { a: 'wave', c: 0x8ad0ee, r: 0.85 },
+  enemy_10144_xdelk_2: { a: 'wave', c: 0xaf985f, r: 0.85 },
+  enemy_1320_wdrrl_2: { a: 'strike', c: 0xe9846d, r: 0.8 },
+  enemy_1513_dekght_2: { a: 'wave', c: 0xab8ce2, r: 0.8 },
+  enemy_1521_dslily: { a: 'zone', c: 0x75a6b8, r: 0.85, dur: 1.1 },
+  enemy_9012_acloon: { a: 'wave', c: 0xf6a165, r: 0.7 },
+  enemy_9032_aclionk: { a: 'wave', c: 0xe4c176, r: 0.9 },
+  enemy_9023_acdums: { a: 'wave', c: 0xa38ae0, r: 0.65 },
+});

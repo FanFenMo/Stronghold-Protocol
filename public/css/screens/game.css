@@ -270,6 +270,25 @@
 /* ---- team panel ------------------------------------------------------------------------------------------- */
 .team { position: absolute; left: .22rem; top: 2.36rem; display: flex; flex-direction: column; gap: .14rem; pointer-events: none; }
 .team__row { position: relative; display: flex; align-items: center; gap: .1rem; pointer-events: auto; }
+.team-peek {
+  position: absolute; z-index: 2; top: 0; left: calc(100% + .12rem);
+  width: min(5.3rem, calc(100vw - 2.8rem)); max-height: min(5rem, 52vh);
+  overflow: auto; pointer-events: auto; padding: .12rem;
+  background: #142025; border: 1px solid #426063; box-shadow: 0 .1rem .35rem #0008;
+  color: var(--text-md); font-size: calc(.14 * var(--t));
+}
+.team-peek__header, .team-peek__player-heading { display: flex; gap: .08rem; align-items: center; }
+.team-peek__header strong, .team-peek__player-heading strong { flex: 1; }
+.team-peek__player { padding: .08rem; border-top: 1px solid #365054; margin-top: .07rem; }
+.team-peek__player.is-selected { background: #203339; }
+.team-peek__bonds, .team-peek__units { display: flex; flex-wrap: wrap; align-items: center; gap: .05rem; margin-top: .05rem; }
+.team-peek__bonds span { padding: .02rem .05rem; background: #28383c; }
+.team-peek__bonds .is-active { color: var(--mint-400); }
+.team-peek__unit { padding: .02rem; }
+.team-peek__unit.is-elite { box-shadow: inset 0 -.07rem .1rem #fd954ba6; }
+.team-peek__equipment { display: flex; justify-content: center; gap: .02rem; min-height: .038rem; }
+.team-peek__equipment i { background: #eeeee8; width: .07rem; }
+.team-peek__equipment .is-fused { background: #ffcc64; }
 .team__btn {
   position: relative; padding: 0; background: none; border: 0;
   transition: transform var(--t-fast);

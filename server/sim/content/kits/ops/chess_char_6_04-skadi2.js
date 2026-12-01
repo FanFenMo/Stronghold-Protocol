@@ -128,6 +128,7 @@ function skadi2(bb, chess, def) {
         battle.on('damaged', (ctx) => {
           const x = ctx.dmg?.skadiShare;
           if (!x || x.tag !== TAG || !(ctx.amount > 0) || !live(unit)) return;
+          battle.fx('beam', { x: ctx.target.x, y: ctx.target.y, from: ctx.target.id, to: unit.id, skill: 'skadi2:transfer' });
           battle.dealDamage(ctx.source, unit, { amount: ctx.amount * x.share / Math.max(1e-6, 1 - x.share), type: 'true', canDodge: false, tags: ['transfer'] });
         }, { owner: unit });
       }

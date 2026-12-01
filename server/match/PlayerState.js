@@ -546,7 +546,7 @@ export class PlayerState {
    * destroyed its carrier before the gain: that tile is no copy's). It replaces a deployed copy, so the deploy count
    * never grows. Otherwise the elite goes to the hand, overflow temp — outside PREP too (a SETTLE merge's elite waits in
    * temp through the next prep, tempDue). The copies' equipment returns to the hand ("干员晋级后已配发装备会回收至整备区";
-   * overflow temp; with both full it stays on the elite, up to its equipPerChess (2) slots — any further item is
+   * overflow temp; with both full it stays on the elite, up to the elite's slot capacity — any further item is
    * destroyed with a log warning, as before the official rule) and an identical normal pair among it merges like any gain
    * (checkItemMerges); their summons are removed, and an elite on the board
    * gets its own summon stack (grantTokensFor: its loadout, like any deployment). Returns the elite piece (or null if
@@ -590,7 +590,7 @@ export class PlayerState {
     if (!where && deployed.length) where = toTile(mergeTile(deployed));
     for (const it of items) {
       if (this.stow(it, { allowTemp: true })) continue;
-      if (where && elite.items.length < this.gd.equipPerChess) { elite.items.push(it); continue; }
+      if (where && elite.items.length < this.gd.equipSlots(elite.id)) { elite.items.push(it); continue; }
       this.m.log.warn?.(`[match ${this.m.roomCode}] ${this.playerId}: returned item ${it.id} destroyed (no space)`);
     }
     // the returned equipment follows the auto-merge rule like any other gain ("已拥有2件同一初始装备时…自动合并")
@@ -622,6 +622,14 @@ export class PlayerState {
     const extra = Math.max(0, this.gd.goldenCopies - (piece.poolCopies || 0));
     piece.poolCopies = (piece.poolCopies || 0) + this.m.pool.take(base, extra);
     piece.id = goldenId;
+    const capacity = this.gd.equipSlots(goldenId);
+    if (piece.items && piece.items.length > capacity) {
+      for (const item of piece.items.splice(capacity)) {
+        if (this.stow(item, { allowTemp: true })) continue;
+        this.m.log.warn?.(`[match ${this.m.roomCode}] ${this.playerId}: returned item ${item.id} destroyed (no space)`);
+      }
+      this.checkItemMerges();
+    }
     this.recompute();
     return true;
   }
@@ -636,7 +644,7 @@ export class PlayerState {
    * both full it goes back to the pool ("整备区已满，获得的干员已返还"); it gets no summon card in the hand (only a deployment
    * brings one), and a merge it completes follows the ordinary rule (_mergeChess: the elite on a consumed deployed copy's
    * tile, else the hand — the carrier's freed tile is no copy's). An item that found no slot takes one the gain freed (a
-   * merge consumes copies), else stays on the gained operator up to its equipPerChess slots, else it is destroyed with a
+   * merge consumes copies), else stays on the gained operator up to its slot capacity, else it is destroyed with a
    * log warning (as in a merge). Official footage (bilibili BV1vzyVBuEN9, BV1Qkw1zMEoR; pointed out in PR #2): at the
    * next prep the carrier's tile is empty, one more deployment is left and the new operator waits in the 整备区.
    * @param {any} piece the carrier (an owned chess piece)
@@ -659,7 +667,7 @@ export class PlayerState {
     const np = this.acquireChess(newId, { source: 'transform' });
     for (const it of left) {
       if (this.stow(it, { allowTemp: true })) continue;
-      if (np && this.find(np.uid) && np.items.length < this.gd.equipPerChess) { np.items.push(it); continue; }
+      if (np && this.find(np.uid) && np.items.length < this.gd.equipSlots(np.id)) { np.items.push(it); continue; }
       this.m.log.warn?.(`[match ${this.m.roomCode}] ${this.playerId}: returned item ${it.id} destroyed (no space)`);
     }
     if (left.length) this.checkItemMerges();
@@ -847,7 +855,8 @@ export class PlayerState {
    * under BOND_LAYER_CAP (999, shared/constants.js) — a gain at the cap adds 0 and dispatches nothing.
    */
   addLayers(bondId, n, { requireActive = false, reason = '' } = {}) {
-    if (!this.gd.bond(bondId) || !Number.isFinite(n) || n <= 0) return 0;
+    const bond = this.gd.bond(bondId);
+    if (!bond || bond.noStack || !Number.isFinite(n) || n <= 0) return 0;
     if (requireActive && !(this.bonds[bondId] && this.bonds[bondId].active)) return 0;
     const before = this.layers[bondId] || 0;
     const add = layerGainRoom(before, Math.floor(n), bondId);
@@ -1414,12 +1423,13 @@ export class PlayerState {
   }
 
   /**
-   * Attach an item. With both slots used the item `replaceUid` names (the player's pick) is replaced, else the oldest;
+   * Attach an item. With all slots used the item `replaceUid` names (the player's pick) is replaced, else the oldest;
    * the replaced item is destroyed.
    */
   _attach(target, item, replaceUid = null) {
     target.items = target.items || [];
-    while (target.items.length >= this.gd.equipPerChess) {
+    const capacity = this.gd.equipSlots(target.id);
+    while (target.items.length >= capacity) {
       const i = replaceUid != null ? target.items.findIndex((x) => x.uid === replaceUid) : -1;
       const [old] = target.items.splice(i >= 0 ? i : 0, 1);
       replaceUid = null;
@@ -1512,7 +1522,6 @@ export class PlayerState {
   setReady(on) {
     if (!this.alive) return fail(ERR.ELIMINATED);
     if (this.m.phase !== PHASE.PREP) return fail(ERR.WRONG_PHASE);
-    if (on && !this.tempEmpty) return fail(ERR.TEMP_NOT_EMPTY);
     if (this.ready === !!on) return OK;
     this.ready = !!on;
     // un-ready: the player can act again, so what overflowed while it was ready is due at this prep's deadline
@@ -1576,11 +1585,9 @@ export class PlayerState {
   }
 
   /**
-   * Prep deadline (Match.endPrep, after the <休整期结束时> onPrepEnd effects): the temp pieces due at this prep are
-   * resolved; what overflowed after Ready or during onPrepEnd stays for the next prep, which `prepsEnded` now names.
+   * Advance the prep index after the due pieces have been resolved and the prep-end effects have run.
    */
   endPrep() {
-    this.resolveTemp();
     this.prepsEnded++;
     for (const uid of [...this._tempDue.keys()]) if (!this.temp.some((p) => p && p.uid === uid)) this._tempDue.delete(uid);
     this.offers = this.offers.filter(offer => offer.source === COLUMBIA_TECH_SOURCE);
@@ -1628,6 +1635,7 @@ export class PlayerState {
     if (this._legalityStale) this._evictIllegal();
     this._liftOutOfRange();
     this.syncStrategyMedic();
+    for (const id of Object.keys(this.layers)) if (this.gd.bond(id)?.noStack) delete this.layers[id];
     this.bonds = computeBonds(this.gd, this);
     this._grantColumbiaTech();
     this.dirty();
@@ -1640,7 +1648,7 @@ export class PlayerState {
    * in-battle gains of this round's finished normal battle (bondsMeta.bondsWithGains). The 联防 field fights with them too
    * (battleInput `reached`); no other rule reads them.
    */
-  bondsView() { return bondsWithGains(this.bonds, this.pendingLayerGains); }
+  bondsView() { return bondsWithGains(this.bonds, this.pendingLayerGains, this.gd); }
 
   // =================================================================================================
   // battle input
@@ -1757,7 +1765,7 @@ export class PlayerState {
       bandId: this.bandId,
       squadCommand: squadCommandView(this),
       ready: this.ready,
-      canReady: this.alive && this.tempEmpty && this.m.phase === PHASE.PREP,
+      canReady: this.alive && this.m.phase === PHASE.PREP,
       shop: {
         level: this.shop.level,
         maxLevel: this.gd.maxShopLevel,

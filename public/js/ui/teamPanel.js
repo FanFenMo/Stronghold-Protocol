@@ -17,11 +17,12 @@
 import { useEffect, useState } from '../../vendor/hooks.module.js';
 import { PHASE } from '../../../shared/constants.js';
 import { html, Icon, Tooltip } from './components.js';
-import { PlayerAvatar, LpTower, GIcon, LocalSprite } from './gameComponents.js';
+import { PlayerAvatar, LpTower, GIcon, LocalSprite, UnitThumb } from './gameComponents.js';
 import { EmoteBubble } from './emotes.js';
 import { STATUS_META, sortedPlayers } from './gameLogic.js';
 import { MissTag, uniteRemaining } from './hud.js';
 import { localAsset } from '../data.js';
+import { net } from '../net.js';
 
 const cx = (...p) => p.flat().filter(Boolean).join(' ');
 
@@ -71,14 +72,20 @@ export function rowLpTip(lp, cap = 10) {
  *   observe?: null | { canObserve: (p:any) => { fieldId?: string, reason?: string|null, back?: boolean }, observing: boolean, onBack: () => void } }} props
  *   uniteLocal: the local 联防 replica's per-leaker counts while it is on screen (battle runner state().uniteLeft), else null
  */
-export function TeamPanel({ pub, myId, watching, bubbles, onWatch, compact = false, observe = null, self: selfLive = null, cap = 10, uniteLocal = null }) {
+export function TeamPanel({ pub, myId, watching, bubbles, onWatch, compact = false, observe = null, self: selfLive = null, cap = 10, uniteLocal = null, peekData = null }) {
   const [openPid, setOpenPid] = useState(null);
   const phaseKey = `${pub?.phase}:${pub?.round}`;
   useEffect(() => { setOpenPid(null); }, [phaseKey, watching, observe?.observing]);
   const players = sortedPlayers(pub);
+  const peek = !!peekData && players.length > 1;
+  const selected = peek ? players.find(p => p.playerId === openPid && p.alive !== false && p.status !== 'left') : null;
   if (!players.length) return null;
   const click = (p, self) => {
-    if (!observe) { onWatch(p); return; }
+    if (peek && !self && p.alive !== false && p.status !== 'left') {
+      setOpenPid(cur => cur === p.playerId ? null : p.playerId);
+      return;
+    }
+    if (!observe) { setOpenPid(null); onWatch(p); return; }
     if (self) { if (observe.observing) observe.onBack(); setOpenPid(null); return; }
     const t = observe.canObserve(p) || {};
     if (!t.fieldId) { setOpenPid(null); onWatch(p); return; } // the game screen toasts the reason
@@ -92,12 +99,12 @@ export function TeamPanel({ pub, myId, watching, bubbles, onWatch, compact = fal
       const watched = watching && (watching === p.fieldId || watching === `n:${p.playerId}`);
       const bubble = bubbles?.get(p.playerId);
       const offline = p.connected === false && !p.isBot;
-      const open = !!observe && openPid === p.playerId && !self;
+      const open = !!(observe || peek) && openPid === p.playerId && !self;
       const back = !!observe && self && observe.observing;
-      const title = observe ? (self ? (observe.observing ? '返回战场' : '你自己') : `查看 ${p.name} 的战场`) : (self ? '查看自己的阵地' : `查看 ${p.name} 的阵地`);
+      const title = peek && !self ? `速查 ${p.name} 的阵容` : observe ? (self ? (observe.observing ? '返回战场' : '你自己') : `查看 ${p.name} 的战场`) : (self ? '查看自己的阵地' : `查看 ${p.name} 的阵地`);
       const lp = rowLp(p, pub, self ? selfLive : null, { uniteLocal, cap });
       return html`<div key=${p.playerId} class=${cx('team__row', self && 'is-self', watched && 'is-watched', p.alive === false && 'is-dead', open && 'is-open')}>
-        <button type="button" class="team__btn" onClick=${() => click(p, self)} title=${title} aria-expanded=${observe && !self ? String(open) : undefined}>
+        <button type="button" class="team__btn" onClick=${() => click(p, self)} title=${title} aria-expanded=${(observe || peek) && !self ? String(open) : undefined}>
           <${PlayerAvatar} player=${p} self=${self} />
           <span class="team__seat num">P${(p.seat ?? 0) + 1}</span>
           ${p.isBot ? html`<span class="team__ai">AI</span>` : null}
@@ -118,7 +125,7 @@ export function TeamPanel({ pub, myId, watching, bubbles, onWatch, compact = fal
             <//>
             ${watched && !self ? html`<span class="team__eye" title="正在查看"><${GIcon} name="eye" /></span>` : null}
           </div>
-          ${open ? html`<button type="button" class="btn btn--primary btn--sm team__ob"
+          ${open && !peek ? html`<button type="button" class="btn btn--primary btn--sm team__ob"
             onClick=${() => { setOpenPid(null); onWatch(p); }}><span class="btn__label">前往查看</span></button>` : null}
           ${back ? html`<button type="button" class="btn btn--secondary btn--sm team__back"
             onClick=${() => observe.onBack()}><span class="btn__label">返回战场</span></button>` : null}
@@ -126,5 +133,58 @@ export function TeamPanel({ pub, myId, watching, bubbles, onWatch, compact = fal
         ${bubble ? html`<${EmoteBubble} key=${bubble.seq} id=${bubble.id} class="team__bubble" />` : null}
       </div>`;
     })}
+    ${selected ? html`<${TeamPeek} key=${selected.playerId} selected=${selected} players=${players} gd=${peekData}
+      onClose=${() => setOpenPid(null)} onWatch=${() => { setOpenPid(null); onWatch(selected); }} />` : null}
   </aside>`;
+}
+
+function TeamPeek({ selected, players, gd, onClose, onWatch }) {
+  const [boards, setBoards] = useState(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let open = true;
+    let timer;
+    const refresh = async () => {
+      try {
+        const { boards } = await net.request('g.teamPeek');
+        if (open) { setBoards(boards); setFailed(false); }
+      } catch {
+        if (open) setFailed(true);
+      }
+      if (open) timer = setTimeout(refresh, 1250);
+    };
+    refresh();
+    return () => { open = false; clearTimeout(timer); };
+  }, []);
+
+  return html`<section class="team-peek" aria-label="同盟盟约速查">
+    <header class="team-peek__header">
+      <strong>同盟盟约速查</strong>
+      <button type="button" class="btn btn--secondary btn--sm" onClick=${onWatch}>前往查看</button>
+      <button type="button" class="btn btn--secondary btn--sm" onClick=${onClose} aria-label="关闭速查">×</button>
+    </header>
+    ${players.filter(p => p.alive !== false && p.status !== 'left').map(p => {
+      const units = boards?.find(board => board.playerId === p.playerId)?.units || [];
+      const band = p.bandId ? gd.band(p.bandId) : null;
+      return html`<div key=${p.playerId} class=${cx('team-peek__player', p.playerId === selected.playerId && 'is-selected')}>
+        <div class="team-peek__player-heading">
+          <strong>${p.name}</strong>
+          <span title=${band?.desc}>${band?.name || '未选择开局策略'}</span>
+        </div>
+        <div class="team-peek__bonds" aria-label="盟约">
+          ${p.bonds?.length ? p.bonds.map(bond => html`<span key=${bond.bondId} class=${bond.active ? 'is-active' : ''} title=${gd.bond(bond.bondId)?.desc}>
+            ${gd.bond(bond.bondId)?.name || bond.bondId} ${bond.count ?? 0} 人${bond.layers ? ` · ${bond.layers} 层` : ''}
+          </span>`) : html`<span>暂无盟约</span>`}
+        </div>
+        <div class="team-peek__units" aria-label="在场干员">
+          ${units.length ? units.map((unit, idx) => html`<div key=${idx} class=${cx('team-peek__unit', unit.golden && 'is-elite')} title=${gd.chess(unit.id)?.name || unit.id}>
+            <div class="team-peek__equipment" aria-label=${unit.equipment.map(elite => elite ? '进阶装备' : '普通装备').join('、') || '无装备'}>
+              ${unit.equipment.map((elite, n) => html`<i key=${n} class=${elite ? 'is-fused' : ''} />`)}
+            </div>
+            <${UnitThumb} kind="chess" id=${unit.id} golden=${unit.golden} tier=${unit.tier} size="sm" />
+          </div>`) : html`<span>${failed ? '阵容暂不可用' : boards ? '暂无在场干员' : '正在读取阵容'}</span>`}
+        </div>
+      </div>`;
+    })}
+  </section>`;
 }

@@ -86,7 +86,7 @@ export default withDefaults({
             if (unit.findBuff('rmixer:shield') || battle.time - since() < num(t1.interval, 8) - 1e-9) return;
             battle.addBuff(unit, { key: 'rmixer:shield', shield: unit.s.maxHp * num(t1.shield, 0.15), visible: true,
               onRemove: () => { unit.mem.shieldLostAt = battle.time; } });
-            battle.fx('shield', { x: unit.x, y: unit.y, id: unit.id });
+            battle.fx('shield', { x: unit.x, y: unit.y, id: unit.id, skill: 'rmixer:guard' });
           });
         } },
       ],

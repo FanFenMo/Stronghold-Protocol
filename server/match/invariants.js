@@ -4,7 +4,7 @@
 // collectViolations(m) → string[] (empty when every invariant holds):
 //   pool     0 ≤ left ≤ cap and left + Σ copies held by pieces == cap per base chess; non-pool chess hold 0 copies
 //   economy  funds / pendingFunds non-negative integers, LP finite, shop level in range, prices ≥ 0
-//   pieces   unique uids; hand 10 / temp 5 slots; chess carry ≤ equipPerChess known items; a normal piece holds ≤ 1
+//   pieces   unique uids; hand 10 / temp 5 slots; chess carry known items within their capacity; a normal piece holds ≤ 1
 //            copy, an elite ≤ goldenCopies; merges are immediate (never `mergeCount` normal copies of one chess, never
 //            two copies of a mergeable normal item); every token's owner chess is deployed
 //   board    tiles inside the own region and legal for the piece (a range-bound summon inside its owner's attack
@@ -81,7 +81,7 @@ export function collectViolations(m, { limit = 25 } = {}) {
       if (p.kind === 'chess') {
         const rec = gd.chess(p.id);
         if (!rec) { fail(`${id}: unknown chess ${p.id}`); continue; }
-        if (!Array.isArray(p.items) || p.items.length > gd.equipPerChess) fail(`${id}: ${p.id} carries ${p.items && p.items.length} items`);
+        if (!Array.isArray(p.items) || p.items.length > gd.equipSlots(p.id)) fail(`${id}: ${p.id} carries ${p.items && p.items.length} items`);
         for (const it of p.items || []) {
           note(ps, it);
           if (it.kind !== 'item' || !gd.item(it.id)) fail(`${id}: ${p.id} carries a bad item ${it.kind}:${it.id}`);

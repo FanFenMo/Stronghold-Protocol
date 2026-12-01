@@ -586,6 +586,7 @@ function layerBondsOf(p, gd) {
     for (const it of Array.isArray(u.items) ? u.items : []) if (typeof gd.item === 'function') texts.push(recJson(gd.item(it)));
   }
   for (const t of texts) for (const w of t.match(WORD_RE) || []) if (!out.has(w) && gd.bond(w)) out.add(w);
+  for (const id of out) if (gd.bond(id)?.noStack) out.delete(id);
   return out;
 }
 

@@ -41,7 +41,10 @@ export default withDefaults({
           if (reason === 'death' || !unit.alive || !(debt > 0)) return;
           const per = debt * iv / fin;
           battle.addBuff(unit, { key: 'gvial:bleed', refresh: 'independent', maxStacks: 10, duration: fin + 1e-6, interval: iv, visible: true,
-            onTick: ({ unit: u }) => battle.loseHp(u, per) });
+            onTick: ({ unit: u }) => {
+              battle.loseHp(u, per);
+              battle.fx('pulse', { x: u.x, y: u.y, id: u.id, r: 0.45, skill: 'gvial2:bleed' });
+            } });
         },
       },
       talents: [

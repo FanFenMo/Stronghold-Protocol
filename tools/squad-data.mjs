@@ -1,4 +1,41 @@
 const DESCRIPTION = '【不稳定要素】从第4回合起可把突变细胞拖给一名干员。战斗结算后，该干员变为高一阶的随机干员（最高六阶），突变细胞返回整备区。';
+const RIVET = 'chess_custom_rivet_guard_a';
+const RIVET_ELITE = 'chess_custom_rivet_guard_b';
+
+function addRivetGuard(files) {
+  for (const isGolden of [false, true]) {
+    const id = isGolden ? RIVET_ELITE : RIVET;
+    const defense = isGolden ? 0.55 : 0.35;
+    const attackSpeed = isGolden ? 40 : 25;
+    const desc = `持续 7 秒，自身防御力提高 ${Math.round(defense * 100)}%，攻击速度提高 ${attackSpeed}。`;
+    const skill = {
+      skillId: 'skill_rivet_pressurize', name: '稳压作业', desc, descRaw: desc, level: isGolden ? 7 : 4,
+      skillType: 'MANUAL', durationType: 'NONE', duration: 7, spType: 'INCREASE_WITH_TIME', spCost: 20, initSp: 5,
+      maxChargeTime: 1, increment: 1, trigger: { rule: 'DEFAULT' },
+      bb: { def: defense, attack_speed: attackSpeed }, index: 0, isDefault: true,
+    };
+    files.chess[id] = {
+      chessId: id, baseId: RIVET, goldenId: RIVET_ELITE, isGolden, tier: 5, identifier: isGolden ? 91402 : 91401,
+      isHidden: true, isDiy: false, visible: false, chessType: 'PRESET', charId: 'custom_rivet_guard', name: '铆卫',
+      rarity: 5, profession: 'TANK', subProfessionId: 'protector', subProfessionName: '铁卫', position: 'MELEE',
+      bonds: ['emptyShip'], garrisonIds: [], price: 0, sellPrice: 0, upgradeNum: 3, upgradeChessId: isGolden ? null : RIVET_ELITE,
+      equipSlotNum: isGolden ? 6 : 4, rangeGrid: [[0, 0], [0, 1]], dmgType: 'phys', attackKind: 'melee',
+      stats: {
+        maxHp: isGolden ? 2750 : 1400, atk: isGolden ? 535 : 270, def: isGolden ? 465 : 210, res: 0,
+        cost: 16, blockCnt: isGolden ? 3 : 2, bat: 1.4, aspd: 100, respawnTime: 65, spRecovery: 1,
+      },
+      skill, skills: [skill], tokens: [], talents: [],
+    };
+  }
+  if (!files.bonds.emptyShip.members.includes(RIVET)) files.bonds.emptyShip.members.push(RIVET);
+  addBand(files, {
+    bandId: 'band_field_engineers', sortId: 47, name: '工事动员', title: '预制防线', hp: 22,
+    text: '第 1、5、9 回合各获得一台铆卫。铆卫仅由该策略发放，普通形态可装备 4 件装备，精锐形态可装备 6 件。',
+    buffs: [1, 5, 9].map(round => ({
+      key: 'preparation_start_gain_chess_from_round', bb: { round, count: 1 }, bbStr: { chess: RIVET, type: 'char' },
+    })),
+  });
+}
 
 function addBand(files, { bandId, sortId, name, title, hp, text, buffs = [] }) {
   const effectId = `aceffect_${bandId}`;
@@ -33,4 +70,5 @@ export function applySquadCommandData(files) {
     text: '每回合首次合成精锐干员时，在原有晋升奖励之外再获得一份晋升奖励。',
     buffs: [{ key: 'squad_extra_promotion_reward', bb: {}, bbStr: {} }],
   });
+  addRivetGuard(files);
 }

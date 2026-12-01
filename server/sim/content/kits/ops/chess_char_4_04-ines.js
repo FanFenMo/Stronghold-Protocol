@@ -63,7 +63,7 @@ export default withDefaults({
             for (const { e } of hits.slice(0, Math.max(1, Math.floor(num(bb.max_target, 4))))) {
               battle.dealDamage(unit, e, { amount, type: 'phys', isSkill: true, tags: ['skill', 'sentryRecall'] });
             }
-            battle.fx('beam', { x: ax, y: ay, tx: bx, ty: by, id: unit.id });
+            battle.fx('beam', { x: ax, y: ay, tx: bx, ty: by, id: unit.id, skill: 'ines:recall' });
           },
           onEnd({ battle, unit }) { battle.removeBuff(unit, 'ines:s3'); },
         }),

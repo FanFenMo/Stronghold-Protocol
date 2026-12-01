@@ -3,6 +3,7 @@
 // Installed on Battle.prototype by server/sim/Battle.js (a method container: never instantiated; `this` is the battle).
 
 import { layerGainRoom } from '../../../shared/constants.js';
+import { bondRecord } from '../content/support/index.js';
 
 export class BattleEconomy {
   addDp(playerId, n) {
@@ -21,6 +22,7 @@ export class BattleEconomy {
    */
   addLayers(playerId, bondId, n, reason = '', opts = {}) {
     if (!this.flags.layerGainsEnabled || !(n > 0) || !Number.isFinite(n) || playerId == null) return 0;
+    if (bondRecord(bondId)?.noStack) return 0;
     const pp = this._pp(playerId);
     if (!pp) return 0;
     const ps = this.getPlayer(playerId);

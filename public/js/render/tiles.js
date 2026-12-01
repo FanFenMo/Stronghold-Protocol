@@ -201,7 +201,7 @@ function variantMat(t) {
 }
 
 /** Device roles we draw, and whether they stand on the tile as a 3D prop. */
-const DEVICE_ROLES = new Set(['crate', 'platform', 'mound', 'blower', 'turret', 'waterPlatform', 'bush', 'sealedFloor']);
+const DEVICE_ROLES = new Set(['crate', 'platform', 'mound', 'blower', 'turret', 'transportLauncher', 'waterPlatform', 'bush', 'sealedFloor']);
 /** Textured box props: role → { size (tiles), height, top / side materials }. */
 export const DEVICE_BOX = Object.freeze({
   crate: { size: 0.84, height: 0.74, top: 'crateTop', side: 'crateSide' },
@@ -210,10 +210,12 @@ export const DEVICE_BOX = Object.freeze({
   sealedFloor: { size: 0.92, height: 0.05, top: 'sealed', side: 'forbidSide' },
   blower: { size: 0.86, height: 0.28, top: 'blowerTop', side: 'forbidSide' },
   turret: { size: 0.72, height: 0.34, top: 'turretTop', side: 'forbidSide' },
+  transportLauncher: { size: 0.85, height: 0.42, top: 'turretTop', side: 'crateSide' },
 });
 /** Box prop of a battle device unit by its defId (sim `spawnDevice`: stage device keys). */
 export function deviceBoxOf(defId) {
   const k = String(defId || '');
+  if (k === 'transport_launcher') return DEVICE_BOX.transportLauncher;
   if (k.includes('accrate') || k.includes('crate')) return DEVICE_BOX.crate;
   if (k.includes('aclasert') || k.includes('turret')) return DEVICE_BOX.turret;
   if (k.includes('achplat') || k.includes('plat')) return DEVICE_BOX.platform;
@@ -609,7 +611,7 @@ export class TileField {
   _applyBattleRect() {
     const R = this.battleRect;
     const inside = (d) => !!R && d.row >= R.r0 && d.row <= R.r1 && d.col >= R.c0 && d.col <= R.c1;
-    for (const d of this.devBoxes) d.visible = !(inside(d) && (d.role === 'crate' || d.role === 'turret'));
+    for (const d of this.devBoxes) d.visible = !(inside(d) && (d.role === 'crate' || d.role === 'turret' || d.role === 'transportLauncher'));
     for (const d of this.devices) { d.visible = true; d.gfx.visible = true; }
   }
 

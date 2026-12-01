@@ -294,7 +294,7 @@ export class BoardScene {
     this.staticCrates = [];
     const wind = this.pack?.meshes?.blower ? objToBoard(this.pack.meshes.blower, 1) : null;
     for (const d of board.devices) {
-      if (d.kind === 'crate') this.staticCrates.push(d);
+      if (d.kind === 'crate' || d.kind === 'transportLauncher') this.staticCrates.push(d);
       else if (d.kind === 'blower' && wind && this.mat.wind) blowers.push(placeMesh(wind, { x: d.c, y: d.r, z: d.z0 + 0.078, rot: DIR_TURNS[d.dir] ?? 0 }));
       else if (d.kind === 'blower' || d.kind === 'turret') crates.push(placeMesh(boxWithTop(this.pack?.uv, d.kind), { x: d.c, y: d.r, z: d.z0 }));
       else if (d.kind === 'mound') crates.push(placeMesh(this.crateGeometry(), { x: d.c, y: d.r, z: d.z0, s: 0.95, sz: 0.55 }));
@@ -309,7 +309,10 @@ export class BoardScene {
     if (this.meshes.crates) { this.root.remove(this.meshes.crates); this.meshes.crates.geometry.dispose(); this.meshes.crates = null; }
     const R = this.battleRect;
     const inside = (d) => !!R && d.r >= R.r0 && d.r <= R.r1 && d.c >= R.c0 && d.c <= R.c1;
-    const list = (this.staticCrates || []).filter((d) => !inside(d)).map((d) => placeMesh(this.crateGeometry(), { x: d.c, y: d.r, z: d.z0 }));
+    const list = (this.staticCrates || []).filter((d) => !inside(d)).map((d) => {
+      const prop = d.kind === 'transportLauncher' ? boxWithTop(this.pack?.uv, 'turret') : this.crateGeometry();
+      return placeMesh(prop, { x: d.c, y: d.r, z: d.z0 });
+    });
     if (list.length) this.meshes.crates = this._mesh(mergeInto(list), this.mat.board);
     this.renderer.shadowMap.needsUpdate = true;
   }

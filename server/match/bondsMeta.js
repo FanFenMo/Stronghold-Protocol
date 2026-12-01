@@ -105,7 +105,6 @@ export function computeBonds(gd, ps) {
 
   /** @type {Record<string, { count: number, active: boolean, tier: number, layers: number, harmony?: number }>} */
   const out = {};
-  const layersOf = (id) => layersIn(ps, id);
   const bonus = ps.bondCountBonus || {};
   const bonusOf = (id) => (Number.isInteger(bonus[id]) ? bonus[id] : 0);
 
@@ -131,7 +130,7 @@ export function computeBonds(gd, ps) {
       for (let i = 1; i < th.length; i++) if (variants >= th[i]) t = i + 1;
       tier = t;
     }
-    out[id] = { count, active: tier >= 1, tier, layers: layersOf(id) };
+    out[id] = { count, active: tier >= 1, tier, layers: bond.noStack ? 0 : layersIn(ps, id) };
     if (harmonyBonus) out[id].harmony = harmonyBonus;
   }
   return out;
@@ -154,7 +153,7 @@ export function offBondCounts(gd, ps) {
     if (!gd.modeInactiveBonds.has(id)) continue;
     const count = rawCount(gd, id, mem, ps);
     if (!(count > 0)) continue;
-    (out ??= {})[id] = { count, layers: layersIn(ps, id) };
+    (out ??= {})[id] = { count, layers: gd.bond(id)?.noStack ? 0 : layersIn(ps, id) };
   }
   return out;
 }
@@ -230,12 +229,12 @@ export function bondList(gd, bonds, { full = false, off = null } = {}) {
  * @param {ReturnType<typeof computeBonds>} bonds
  * @param {Record<string, number>|null|undefined} gains
  */
-export function bondsWithGains(bonds, gains) {
+export function bondsWithGains(bonds, gains, gd = null) {
   if (!gains || typeof gains !== 'object') return bonds;
   let out = null;
   for (const [id, n] of Object.entries(gains)) {
     const b = bonds && bonds[id];
-    if (!b) continue;
+    if (!b || gd?.bond(id)?.noStack) continue;
     const add = layerGainRoom(b.layers, Math.floor(Number(n) || 0), id);
     if (!(add > 0)) continue;
     if (!out) out = { ...bonds };

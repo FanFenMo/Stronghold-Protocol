@@ -561,14 +561,19 @@
 
 .lo-support__tabs { display: flex; gap: .12rem; padding: .12rem .3rem; }
 .lo-support { flex: 1; min-height: 0; overflow: auto; padding: .2rem .3rem; font-size: max(.15rem, 14px); }
-.lo-support__slots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .2rem; margin: .2rem 0; }
-.lo-support__slots section { border: 1px solid #64756b; padding: .16rem; }
-.lo-support__slots h2 { font-size: max(.2rem, 17px); }
-.lo-support__picked { display: flex; align-items: center; justify-content: space-between; gap: .1rem; }
-.lo-support__catalog { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: .15rem; }
-.lo-support__card { padding: .15rem; border: 1px solid #64756b; display: flex; flex-wrap: wrap; align-items: center; gap: .12rem; }
-.lo-support__actions { width: 100%; display: flex; gap: .1rem; }
-@media (max-width: 600px) { .lo-support__slots { grid-template-columns: 1fr; } }
+.lo-support > .lo-support__tabs { flex-wrap: wrap; padding-left: 0; }
+.lo-support__editor { display: grid; grid-template-columns: minmax(0, 1fr) minmax(2.8rem, 38%); gap: .2rem; align-items: start; }
+.lo-support__catalog { display: grid; grid-template-columns: repeat(auto-fit, minmax(1.6rem, 1fr)); gap: .12rem; }
+.lo-support__card { padding: .1rem; border: 1px solid #64756b; display: flex; flex-direction: column; align-items: stretch; gap: .08rem; }
+.lo-support__focus { display: flex; align-items: center; gap: .08rem; padding: .05rem; border: 0; color: inherit; background: none; text-align: left; }
+.lo-support__focus[aria-pressed="true"] { background: #225041; }
+.lo-support__check { display: flex; align-items: center; gap: .06rem; }
+.lo-support__check input { accent-color: #51b794; }
+.lo-support__detail { min-width: 0; }
+@media (max-width: 740px) {
+  .lo-support__editor { grid-template-columns: minmax(0, 1fr); }
+  .lo-support__catalog { max-height: 38vh; overflow: auto; }
+}
 
 /* ==========================================================================================
    screens/loadout.css — 干员调配 (Operator loadout, DESIGN §16; js/screens/loadout.js): full-screen overlay with a

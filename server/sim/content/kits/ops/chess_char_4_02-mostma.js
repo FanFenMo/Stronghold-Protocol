@@ -31,7 +31,7 @@ export default withDefaults({
           kind: 'duration',
           onStart({ battle, unit, skill }) {
             unit.mem.timeLock = { acc: 0, locked: new Set() };
-            battle.fx('zone', { x: unit.x, y: unit.y, id: unit.id, duration: skill.duration });
+            battle.fx('zone', { x: unit.x, y: unit.y, id: unit.id, duration: skill.duration, skill: 'mostma:s2' });
           },
           onTick({ battle, unit, skill, dt }) {
             const L = unit.mem.timeLock;

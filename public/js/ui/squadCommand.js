@@ -52,8 +52,9 @@ export function SquadCommand({ state, editable, view, pieces, confirmTarget }) {
   }, [view, armed, usable, command, state.round]);
 
   if (state.choices?.length) {
-    return html`<div class="squad-command squad-command--choice" aria-label="追随者们指令">
-      <span class="squad-command__label">委托二选一</span>
+    const label = state.source === 'dice' ? '投机骰子' : '追随者们';
+    return html`<div class="squad-command squad-command--choice" aria-label=${label}>
+      <span class="squad-command__label">${label} · ${state.choices.length} 选 1</span>
       ${state.choices.map(choice => html`<button key=${choice.id} type="button" title=${choice.text} onKeyDown=${evt => { if (evt.key === ' ') evt.stopPropagation(); }}
         disabled=${!editable} onClick=${() => actions.squadPick(choice.id, state.round)}>${choice.name}</button>`)}
     </div>`;
