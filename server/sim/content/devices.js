@@ -112,6 +112,67 @@ function isActive(battle, st, d) {
   return o === undefined ? dataActive(d) : o;
 }
 
+// Stage device: key 'transport_launcher', role 'transportLauncher',
+// transport: { landing: [row, col], damage, radius, flight, cooldown, capacity }.
+function installTransportLauncher(battle, device) {
+  const config = device.raw.transport;
+  const landing = config?.landing;
+  if (!Array.isArray(landing) || !landing.every(Number.isInteger) || landing.length !== 2) return;
+  const [row, col] = landing;
+  if (!battle.grid.inRect(device.row, device.col) || !battle.grid.groundPassable(row, col)) return;
+  const unit = battle.spawnDevice(device.key, device.row, device.col, {
+    name: device.name, dir: device.dir, hp: num(device.stats?.maxHp, 100), blockCnt: 0,
+  });
+  if (!unit) return;
+  const capacity = Math.max(1, Math.trunc(num(config.capacity, 1)));
+  const flight = Math.min(4, Math.max(0.1, num(config.flight, 1)));
+  const cooldown = Math.max(0, num(config.cooldown, 4));
+  const radius = Math.max(0, num(config.radius, 1));
+  const damage = Math.max(0, num(config.damage, 0));
+  let readyAt = battle.time;
+
+  battle.on('tick', () => {
+    if (!unit.alive || battle.time < readyAt) return;
+    const passengers = [];
+    for (const enemy of battle.enemies) {
+      if (!enemy.alive || enemy.hidden || enemy.isFlying || enemy.bossPool || enemy.blockedBy) continue;
+      if (Math.round(enemy.y) !== device.row || Math.round(enemy.x) !== device.col) continue;
+      const next = enemy.route?.legs[enemy.route.legIdx];
+      if (next?.t !== 'move' || !battle.grid.waypoints(row, col, next.r, next.c)) continue;
+      passengers.push(enemy);
+      if (passengers.length >= capacity) break;
+    }
+    if (!passengers.length) return;
+    const landAt = battle.time + flight;
+    readyAt = landAt + cooldown;
+    for (const enemy of passengers) {
+      battle._setHidden(enemy, true);
+      enemy.pauseUntil = Math.max(enemy.pauseUntil, landAt);
+    }
+    battle.fx('telegraph', { x: col, y: row, r: radius, dur: flight });
+    battle.fx('bombardShell', { x: col, y: row, id: unit.id, r: radius, t: flight });
+    battle.after(flight, () => {
+      battle.fx('explode', { x: col, y: row, r: radius });
+      if (damage > 0) {
+        for (const target of battle.allies()) {
+          if ((target.x - col) ** 2 + (target.y - row) ** 2 <= radius ** 2) {
+            battle.dealDamage(null, target, { amount: damage, type: 'phys', isSplash: true, tags: ['terrain'] });
+          }
+        }
+      }
+      for (const enemy of passengers) {
+        if (!enemy.alive) continue;
+        if (battle.grid.groundPassable(row, col)) {
+          enemy.x = col;
+          enemy.y = row;
+          enemy.route.pts = null;
+        }
+        battle._setHidden(enemy, false);
+      }
+    });
+  }, { owner: unit });
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // cold wind (谢拉格 bond)
 
@@ -578,6 +639,9 @@ export function install(battle) {
     }
     // “双眼皮” turrets switched on (band 机械援助 / overrides)
     for (const d of devices) if ((d.key === TURRET_KEY || d.role === 'turret') && isActive(battle, st, d)) spawnTurret(battle, st, d);
+    if (battle.opts.devices !== false) {
+      for (const d of devices) if (d.role === 'transportLauncher' && isActive(battle, st, d)) installTransportLauncher(battle, d);
+    }
     ensureTick(battle, st);
   }, { priority: 50 });
 }

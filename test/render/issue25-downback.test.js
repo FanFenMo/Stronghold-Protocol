@@ -69,7 +69,9 @@ describe('the manifest (data/assets.json)', () => {
     const withFall = backs.filter(([, c]) => dieClipDur(c.spine.back) > 0).map(([id]) => id).sort();
     assert.ok(backs.length >= 130, `${backs.length} Back skeletons`);
     assert.deepEqual(withFall, ['char_322_lmlee', 'char_388_mint', 'char_4064_mlynar', 'char_4182_oblvns', 'char_440_pinecn', 'char_602_cdfend'], '老鲤 (a 自选 pick, 0.2.0) too');
-    for (const [id, c] of Object.entries(M.chars)) assert.ok(dieClipDur(c.spine.front) > 0, `${id} Front has a Die clip`);
+    const models = Object.entries(M.chars).filter(([id]) => id !== 'custom_rivet_guard');
+    for (const [id, c] of models) assert.ok(dieClipDur(c.spine.front) > 0, `${id} Front has a Die clip`);
+    assert.ok(M.chars.custom_rivet_guard.avatar, 'the original guard uses its own icon');
     assert.equal(dieClipDur(back(CAPER)), 0);
     assert.equal(dieClipDur(front(CAPER)), front(CAPER).animations.Die);
     assert.equal(dieClipDur(null), 0);

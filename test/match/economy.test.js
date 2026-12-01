@@ -190,14 +190,15 @@ test('selling: +1 (normal and elite, board or hand), items return to the hand, i
   m.dispose();
 });
 
-test('ready gating: temp must be empty; unready allowed until everyone is ready; actions locked while ready', () => {
+test('ready accepts overflow and locks actions until the player un-readies', () => {
   const h = makeMatch({ mode: 'coop', humans: 2, seed: 10 }).start();
   h.toPrep(1);
   const m = h.m;
   const a = h.ps('p_0');
   const t = give(m, a, chessOfTier(1).find((x) => m.pool.has(x)), 'temp');
-  assert.equal(a.privateView().canReady, false);
-  assert.deepEqual(m.handle('p_0', { t: 'g.ready', ready: true }), { error: ERR.TEMP_NOT_EMPTY });
+  assert.equal(a.privateView().canReady, true);
+  assert.deepEqual(m.handle('p_0', { t: 'g.ready', ready: true }), { ok: true });
+  assert.deepEqual(m.handle('p_0', { t: 'g.ready', ready: false }), { ok: true });
   const free = a.hand.findIndex((x) => x == null);
   assert.deepEqual(m.handle('p_0', { t: 'g.move', uid: t.uid, to: { area: 'hand', idx: free } }), { ok: true });
   assert.equal(a.privateView().canReady, true);

@@ -71,7 +71,7 @@ import { fxForm } from '../../../shared/protocol.js';
 import { html, Spinner, PhaseBanner, Icon, Button, MicroLabel, confirmDialog, closeAllDialogs, useTicker } from '../ui/components.js';
 import { useGameData, GIcon } from '../ui/gameComponents.js';
 import { useFieldView } from '../ui/fieldHost.js';
-import { TopBar, liveLp, ownLeaks, uniteRemaining, tempInfo, tempReadyReason } from '../ui/hud.js';
+import { TopBar, liveLp, ownLeaks, uniteRemaining, tempInfo } from '../ui/hud.js';
 import { BondStrip, BondPopup } from '../ui/bondStrip.js';
 import { TeamPanel } from '../ui/teamPanel.js';
 import { ShopBar } from '../ui/shopBar.js';
@@ -94,6 +94,7 @@ import { needsFacing, facingIntent, previewGrid, pieceDir, underframeActions, re
 import { EquipReplaceDialog, replaceRequest, replaceIntent } from '../ui/equipReplace.js';
 import { pauseAvailable, isPaused, frozenNow } from '../ui/matchStatus.js';
 import { pieceTile } from '../render/drag.js';
+import { SquadCommand } from '../ui/squadCommand.js';
 import {
   phaseMode, phaseBanner, isCombatPhase, showDeadPill, isBossPhase, placementContext, canPlace, boardTargets, dropIntent,
   snapHud, activeBubbles, shortcutFor, shortcutBlocked, closesOnFieldPress, phaseTotalSeconds, homeFieldId, ownFieldId, normalizeSp, sortedPlayers,
@@ -281,8 +282,9 @@ function MatchScreen() {
   const deployField = deployFieldOf(pub, myId);
   const placeCtx = useMemo(() => placementContext({
     priv, stage: gd.stage(pub?.stageId), editable, field: deployField,
+    equipPerChess: gd.config?.economy?.equipPerChess,
     getChess: gd.chess, getToken: gd.token, getItem: gd.item, getEffect: gd.effect,
-  }), [priv, pub?.stageId, editable, gd.ready, deployField]);
+  }), [priv, pub?.stageId, editable, gd.ready, gd.config?.economy?.equipPerChess, deployField]);
   live.current = { pub, priv, field, combat, editable, placeCtx, watching, watchWho, home, myId, detail, drawer, bondOpen, emoteOpen, settingsOpen, exitOpen, drag, facing, sel, selBusy, pen, collapsedNow: collapsed, localDone: false, canPause: false, paused };
 
   // ---- camera: every request goes through setCam, which remembers it for the pen's way back -----------------------
@@ -944,7 +946,8 @@ function MatchScreen() {
     const r = replace.request;
     const target = placeCtx.pieces.get(r.targetUid)?.piece;
     const items = Array.isArray(target?.items) ? target.items : [];
-    const still = editable && !!target && !!placeCtx.pieces.get(r.item.uid) && r.options.every((o) => items.some((x) => x && x.uid === o.uid));
+    const still = editable && target?.id === r.targetId && !!placeCtx.pieces.get(r.item.uid)
+      && r.options.length === items.length && r.options.every((o) => items.some((x) => x && x.uid === o.uid));
     if (!still) closeReplace(null);
   }, [replace, placeCtx, editable]);
   useEffect(() => () => { const cur = replaceRef.current; replaceRef.current = null; try { cur?.resolve(null); } catch { /* ignore */ } }, []);
@@ -1143,8 +1146,7 @@ function MatchScreen() {
       if (act === 'ready' && e.target instanceof HTMLElement && e.target.closest('button, [role="button"]')) e.target.blur();
       if (act === 'ready') {
         const refused = !L.priv.ready ? shopBlockReason('ready', { priv: L.priv, editable: true }) : null;
-        // the temp overflow row blocks it: say why (the button shows it too — user playtest #3 item 3)
-        if (refused) { audio.sfx('error', { volume: 0.5 }); toast(tempReadyReason(L.priv) || refused, 'warn'); return; }
+        if (refused) { audio.sfx('error', { volume: 0.5 }); toast(refused, 'warn'); return; }
         toggleReady(!L.priv.ready);
         return;
       }
@@ -1222,7 +1224,7 @@ function MatchScreen() {
   // the temp overflow row holds pieces (user playtest #3 item 3): framed and labelled on the own prep board
   const temp = tempInfo(priv);
   const tempNotice = temp.count > 0 && !!view && viewKind !== 'loading' && showPrep && alive && !pen && !sp;
-  // the ready button shows why it is refused under it (ui/hud.js ReadyToggle): the effects column moves down a line
+  // ReadyToggle shows the number of remaining overflow pieces, so the effects column moves down a line.
   const readyWhy = phase === PHASE.PREP && alive && !priv?.ready && temp.count > 0;
   // the frame the panels are laid out in: the HUD layer (client px; inside the safe-area insets of a notched phone),
   // and the root font size (1rem)
@@ -1319,10 +1321,23 @@ function MatchScreen() {
       </div>
 
       <${TeamPanel} pub=${pub} myId=${myId} watching=${watchingNow} bubbles=${bubbles} onWatch=${watchPlayer} cap=${gd.config?.lpCapPerRound ?? 10} uniteLocal=${uniteLocal}
+        peekData=${spectator ? null : gd}
         self=${Number.isFinite(priv?.lp) ? { lp: priv.lp, pending: liveLpNow.pending, unite: liveLpNow.unite, left: liveLpNow.left } : null}
         observe=${cc ? { canObserve: (p) => observeTarget(p, pub, myId, { observing: watchingOther, ownDone: localDone }), observing: watchingOther, onBack: backHome } : null} />
 
-      <div class="gm__effects"><${EffectsList} effects=${watchingOther && field ? (field.effects ?? null) : priv?.effects} /></div>
+      <div class="gm__effects">
+        ${phase === PHASE.PREP && !watchingOther && priv?.squadCommand ? html`<${SquadCommand}
+          state=${priv.squadCommand} editable=${editable && !facing && !drag && !pen} view=${view} pieces=${placeCtx?.pieces}
+          confirmTarget=${async (command, uid) => {
+            if (command.id !== 'mutation') return {};
+            const ctx = live.current.placeCtx;
+            const req = replaceRequest(ctx, { t: 'g.equip', fields: { itemUid: command.itemUid, targetUid: uid }, confirmReplace: true }, gd.chess, gd.item);
+            if (!req) return {};
+            const replaceUid = await openReplaceRef.current(req);
+            return Number.isInteger(replaceUid) ? { replaceUid } : null;
+          }} />` : null}
+        <${EffectsList} effects=${watchingOther && field ? (field.effects ?? null) : priv?.effects} />
+      </div>
 
       ${watchingOther && !combat ? html`<div class="gm__watching" role="status">
         <${GIcon} name="eye" /><span>正在查看 <b>${watchedName}</b> 的阵地（只读）</span>

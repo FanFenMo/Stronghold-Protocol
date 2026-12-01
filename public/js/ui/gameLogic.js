@@ -31,6 +31,7 @@ import { t } from '../../../shared/i18n.js';
 import { resolveRecordLoadout, loadoutRecord, attackRangeGrid } from '../../../shared/loadoutRecord.js';
 import { meleeOnHighGround } from '../../../shared/highGround.js';
 import { supportAvailable } from '../../../shared/supportOperators.js';
+import { equipmentCapacity } from '../../../shared/itemRules.js';
 import { rangeTiles, pieceDir } from './facing.js';
 import { layoutPen } from '../render/pen.js';
 import { BOSS_ROW_SHIFT, MAX_COL } from '../render/prepfield.js';
@@ -820,7 +821,7 @@ export function offerHeader(offer) {
 export function shopBlockReason(kind, { priv, editable, slot, getChess, getItem } = {}) {
   if (!priv) return '尚未就绪';
   if (priv.alive === false) return '你已被淘汰';
-  if (kind === 'ready') return priv.canReady === false ? '临时整备区不为空，请先处理溢出的资源' : null;
+  if (kind === 'ready') return priv.canReady === false ? '当前无法准备就绪' : null;
   if (!editable) {
     if (kind === 'reward') return '当前无法选择';
     return priv.ready ? '已准备就绪，取消准备后才能操作' : '当前阶段无法进行该操作';
@@ -855,12 +856,16 @@ export function shopBlockReason(kind, { priv, editable, slot, getChess, getItem 
 export function readyFundsPrompt(priv, { ready = true, keptBands = null, autoplay = false } = {}) {
   if (!ready || autoplay || !isObj(priv) || priv.alive === false || priv.ready) return null;
   const funds = Math.trunc(Number(priv.funds) || 0);
-  if (!(funds > 0)) return null;
   const kept = Array.isArray(keptBands) ? keptBands : ['band_cannot'];
-  if (typeof priv.bandId === 'string' && kept.includes(priv.bandId)) return null;
+  const expires = funds > 0 && !kept.includes(priv.bandId);
+  const overflow = Array.isArray(priv.temp) ? priv.temp.filter(Boolean).length : 0;
+  if (!expires && !overflow) return null;
+  const notices = [];
+  if (overflow) notices.push(`临时整备区还有 ${overflow} 个单位。这些干员和装备将在休整结束时移除，召唤物会按规则在下个休整期返还。`);
+  if (expires) notices.push(`还有 ${funds} 资金未使用。休整期结束时，本回合的剩余资金将清零。`);
   return {
-    title: '剩余资金', micro: 'FUNDS LEFT', okText: '准备就绪', cancelText: '继续整备',
-    text: `还有 ${funds} 资金未使用。休整期结束时，本回合的剩余资金将清零。确定准备就绪吗？`,
+    title: overflow ? '确认结束整备' : '剩余资金', micro: overflow ? 'PREP' : 'FUNDS LEFT', okText: '准备就绪', cancelText: '继续整备',
+    text: notices.join(' ') + '确定准备就绪吗？',
   };
 }
 
@@ -910,7 +915,7 @@ export { terrainInfo, deviceInfo, deviceTipAt, noteDeviceUnits } from './gameLog
 
 // ---- per-player stage overrides (terrain 机变 cards) ------------------------------------------------------
 
-const OBSTACLE_ROLES = new Set(['crate', 'mound']);
+const OBSTACLE_ROLES = new Set(['crate', 'mound', 'transportLauncher']);
 const PLATFORM_ROLES = new Set(['platform']);
 /** 特制水上平台 (act1 m05, weight 0 this season): its 深水区 tile takes any unit ("在水上建立可以部署任意单位的平台"). */
 const WATER_PLATFORM_ROLES = new Set(['waterPlatform']);
@@ -1050,7 +1055,7 @@ export function indexPieces(priv) {
  * @param {{ priv:any, stage:any, editable:boolean, field?:'normal'|'bossL'|'bossR', getChess?:(id:string)=>any,
  *   getToken?:(id:string)=>any, getItem?:(id:string)=>any, getEffect?:(id:string)=>any }} o
  */
-export function placementContext({ priv, stage, editable, field = 'normal', getChess = () => null, getToken = () => null, getItem = () => null, getEffect = () => null }) {
+export function placementContext({ priv, stage, editable, field = 'normal', equipPerChess, getChess = () => null, getToken = () => null, getItem = () => null, getEffect = () => null }) {
   const pieces = indexPieces(priv);
   const boardAt = new Map();
   for (const e of pieces.values()) if (e.area === 'board') boardAt.set(tileKey(e.row, e.col), e);
@@ -1066,7 +1071,7 @@ export function placementContext({ priv, stage, editable, field = 'normal', getC
   const deploy = field === 'bossL' || field === 'bossR'
     ? deploySets(stage, field, ov)
     : deploySets(effectiveStage(stage, ov));
-  return { priv, pieces, boardAt, handAt, deploy, cap, count, field, editable: !!editable, getChess, getToken, getItem };
+  return { priv, pieces, boardAt, handAt, deploy, cap, count, field, equipPerChess, editable: !!editable, getChess, getToken, getItem };
 }
 
 /**
@@ -1282,9 +1287,10 @@ export function dropIntent(ctx, uid, target) {
   if (res.action === 'art') return { t: 'g.art', fields: { itemUid: uid, row: target.row, col: target.col } };
   if (res.action === 'equip') {
     const occ = target.area === 'hand' ? ctx.handAt.get(target.idx) : ctx.boardAt.get(tileKey(target.row, target.col));
-    // both slots used: the replace dialog picks the equipped item to destroy (g.equip replaceUid) — unless the item is
+    // all slots used: the replace dialog picks the equipped item to destroy (g.equip replaceUid) — unless the item is
     // consumed on equip, or it completes an item merge (the server merges it instead of equipping: nothing replaced)
-    const full = Array.isArray(occ?.piece?.items) && occ.piece.items.length >= 2
+    const capacity = equipmentCapacity(ctx.getChess(occ.piece.id), ctx.equipPerChess);
+    const full = Array.isArray(occ?.piece?.items) && occ.piece.items.length >= capacity
       && itemAttaches(ctx.getItem(ctx.pieces.get(uid)?.piece?.id)) && !equipMerges(ctx, uid);
     return { t: 'g.equip', fields: { itemUid: uid, targetUid: occ.piece.uid }, confirmReplace: full };
   }

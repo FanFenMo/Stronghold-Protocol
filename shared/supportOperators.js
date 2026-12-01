@@ -1,6 +1,6 @@
 // Per-player external roster, shared by the lobby, match and browser.
 export const EMPTY_SUPPORT_OPERATORS = Object.freeze({ 5: Object.freeze([]), 6: Object.freeze([]) });
-export const SUPPORT_LIMIT = 2;
+export const SUPPORT_LIMIT = 6;
 
 export function isSupportSelection(value) {
   return !!value && typeof value === 'object' && !Array.isArray(value)
@@ -14,7 +14,7 @@ export function freezeSupportOperators(value) {
 }
 
 export function checkSupportOperators(value, getChess) {
-  if (!isSupportSelection(value)) return { error: 'BAD_MSG', detail: '五本、六本各最多添加两名外援' };
+  if (!isSupportSelection(value)) return { error: 'BAD_MSG', detail: `五本、六本各最多添加 ${SUPPORT_LIMIT} 名外援` };
   const seen = new Set();
   for (const tier of [5, 6]) for (const id of value[tier]) {
     const c = getChess(id);

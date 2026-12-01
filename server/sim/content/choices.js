@@ -15,7 +15,7 @@
 //     战术特训 enemies are applied by the match (waves.js bountySpawns / Match settlement / Battle kill payout).
 //   道具补给 / 机密商店 (item cards; id = the normal EQUIP item id): the item goes to the picker's hand (temp on
 //     overflow; merges with an identical normal copy) — free ("无需消耗资金").
-//   战术决策 (43 BUFF_GAIN effects), by buff key (numbers from the blackboard):
+//   战术决策 (43 base BUFF_GAIN effects, plus 投机骰子), by buff key (numbers from the blackboard):
 //     global_special_choice_gain_equip {count, pool}        列装      `count` items rolled from the server pool
 //     global_special_choice_bond_addlayer {count, bond_list} …的盟誓 layers +count on every listed bond (无需激活)
 //     global_special_choice_gain_coin {count}               财富      funds now
@@ -60,6 +60,7 @@
 
 import { gameData, num, buffsOf, passiveBuff, effectRecord, directMods } from './support/index.js';
 import { isShopItem } from '../simdata.js';
+import { SQUAD_DICE_ID } from '../../../shared/strategies.js';
 import { isHpLoss } from '../damage.js';
 
 // =====================================================================================================================
@@ -295,10 +296,14 @@ const TACTIC = {
   },
 };
 
+const SQUAD_DICE = {
+  onChoicePick(ctx) { ctx.openSquadDice(); },
+};
+
 export function registerMeta(registry) {
   const ids = choiceCardIds();
   for (const id of ids.bounty) registry.choice(id, BOUNTY);
-  for (const id of ids.tactic) registry.choice(id, TACTIC);
+  for (const id of ids.tactic) registry.choice(id, id === SQUAD_DICE_ID ? SQUAD_DICE : TACTIC);
   for (const id of ids.items) registry.choice(id, ITEM);
 }
 

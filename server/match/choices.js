@@ -62,6 +62,8 @@
 //   cards with `team: true` apply to the picker AND every alive teammate ("若存在其他队友则他们也获得").
 
 import { weightedPick } from './waves.js';
+import { openSquadDice } from './squadCommands.js';
+import { SQUAD_DICE_ID } from '../../shared/strategies.js';
 
 export const FAMILY_NAMES = { bounty: '悬赏决策', supply: '道具补给', shop: '机密商店', tactic: '战术决策' };
 
@@ -441,6 +443,10 @@ function applyDefault(m, ps, card) {
     return;
   }
   if (card.kind !== 'tactic') return;
+  if (card.id === SQUAD_DICE_ID) {
+    openSquadDice(ps);
+    return;
+  }
   const eff = gd.effect(card.id);
   const buffs = eff && Array.isArray(eff.buffs) ? eff.buffs : [];
   let handled = false;

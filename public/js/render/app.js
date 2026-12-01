@@ -120,6 +120,7 @@ import { SnapshotBuffer, frameTime } from './interp.js';
 import { TileField } from './tiles.js';
 import { UnitView, ItemView, DeviceView, FORMS, syncView } from './units.js';
 import { FxSystem, ensureDamageFonts } from './fx.js';
+import { ENEMY_CUES } from './fx/kinds.js';
 import { createDragController, pieceTile, dragStandTile } from './drag.js';
 import { backdropTextures, shadowTexture, refreshTierChips, refreshDownLabels, silhouetteTexture } from './textures.js';
 import { TILE_H, TIER_COLORS, COLORS } from './style.js';
@@ -1436,7 +1437,15 @@ export async function createFieldView(host, options = {}) {
       case 'heal': { const v = views.get(e[1]); if (v) fx.heal(v, Number(e[2]) || 0); break; }
       case 'skill': { const v = views.get(e[1]); if (v) { v.setSkill?.(!!e[2]); fx.skill(v, !!e[2]); } break; }
       // the skill slot an enemy ability casts (PR #275): the view swaps to that slot's clip (a multi-skill boss's Skill_01..04)
-      case 'cast': { const v = views.get(e[1]); if (v) v.setSkillSlot?.(e[2] | 0); break; }
+      case 'cast': {
+        const v = views.get(e[1]);
+        if (v) {
+          v.setSkillSlot?.(e[2] | 0);
+          const enemy = v.info?.defId;
+          if (Object.hasOwn(ENEMY_CUES, enemy)) fx.simFx('enemyCue', v.x, v.y, { id: v.id, enemy });
+        }
+        break;
+      }
       case 'die': {
         const v = views.get(e[1]);
         const used = consumedIds.delete(e[1]);
@@ -1807,6 +1816,11 @@ export async function createFieldView(host, options = {}) {
       return () => listeners.get(name)?.delete(fn);
     },
     off(name, fn) { listeners.get(name)?.delete(fn); },
+    pickPieceUid(clientX, clientY) {
+      if (destroyed || document.elementFromPoint(clientX, clientY) !== canvas) return null;
+      const bounds = canvas.getBoundingClientRect();
+      return pieceAt(clientX - bounds.left, clientY - bounds.top)?.uid ?? null;
+    },
     pieceScreenRect(uid) {
       let v = views.get('p:' + uid);
       if (!v) for (const x of views.values()) if (x.uid === uid || x.info?.uid === uid || x.id === uid) { v = x; break; }

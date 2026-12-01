@@ -270,6 +270,25 @@
 /* ---- team panel ------------------------------------------------------------------------------------------- */
 .team { position: absolute; left: .22rem; top: 2.36rem; display: flex; flex-direction: column; gap: .14rem; pointer-events: none; }
 .team__row { position: relative; display: flex; align-items: center; gap: .1rem; pointer-events: auto; }
+.team-peek {
+  position: absolute; z-index: 2; top: 0; left: calc(100% + .12rem);
+  width: min(5.3rem, calc(100vw - 2.8rem)); max-height: min(5rem, 52vh);
+  overflow: auto; pointer-events: auto; padding: .12rem;
+  background: #142025; border: 1px solid #426063; box-shadow: 0 .1rem .35rem #0008;
+  color: var(--text-md); font-size: calc(.14 * var(--t));
+}
+.team-peek__header, .team-peek__player-heading { display: flex; gap: .08rem; align-items: center; }
+.team-peek__header strong, .team-peek__player-heading strong { flex: 1; }
+.team-peek__player { padding: .08rem; border-top: 1px solid #365054; margin-top: .07rem; }
+.team-peek__player.is-selected { background: #203339; }
+.team-peek__bonds, .team-peek__units { display: flex; flex-wrap: wrap; align-items: center; gap: .05rem; margin-top: .05rem; }
+.team-peek__bonds span { padding: .02rem .05rem; background: #28383c; }
+.team-peek__bonds .is-active { color: var(--mint-400); }
+.team-peek__unit { padding: .02rem; }
+.team-peek__unit.is-elite { box-shadow: inset 0 -.07rem .1rem #fd954ba6; }
+.team-peek__equipment { display: flex; justify-content: center; gap: .02rem; min-height: .038rem; }
+.team-peek__equipment i { background: #eeeee8; width: .07rem; }
+.team-peek__equipment .is-fused { background: #ffcc64; }
 .team__btn {
   position: relative; padding: 0; background: none; border: 0;
   transition: transform var(--t-fast);
@@ -330,6 +349,33 @@
    the effects column follows, or the count runs into it on phones */
 .gm.has-readywhy .gm__effects { top: calc(2.4rem + max(.3rem, 16px)); }
 .effects { display: flex; flex-direction: column; align-items: flex-end; gap: .08rem; }
+.squad-command {
+  display: flex; flex-direction: column; align-items: flex-end; gap: .06rem;
+  margin: 0 0 .16rem auto; width: max-content; max-width: min(4rem, 60vw);
+}
+.squad-command--choice { align-items: stretch; }
+.squad-command button, .squad-command__passive {
+  display: flex; align-items: center; justify-content: space-between; gap: .16rem;
+  min-height: max(.45rem, 34px); padding: .07rem .13rem; background: #14201e; color: var(--text-hi);
+  border: 1px solid var(--mint-800); border-radius: .07rem; font-size: calc(.16 * var(--t)); font-weight: 700;
+  white-space: nowrap;
+}
+.squad-command button:not(:disabled):hover, .squad-command button[aria-pressed="true"] {
+  border-color: var(--mint-500); color: var(--mint-400);
+}
+.squad-command button:focus-visible { outline: 2px solid var(--mint-500); outline-offset: 2px; }
+.squad-command button:disabled { opacity: .62; }
+.squad-command__drag:not(:disabled) { touch-action: none; cursor: grab; }
+.squad-command__label, .squad-command__status, .squad-command small {
+  color: var(--text-lo); font-weight: 500; font-size: max(.13rem, 11px);
+}
+.squad-command__status, .squad-command__label { padding: .03rem .08rem; background: #0a100ee8; }
+.squad-command__aim {
+  position: fixed; z-index: 10; transform: translate(.17rem, -.3rem); pointer-events: none;
+  padding: .06rem .12rem; border: 1px solid var(--mint-800); border-radius: .06rem;
+  background: #10221f; color: var(--text-hi); font-size: calc(.16 * var(--t)); white-space: nowrap;
+}
+.squad-command__aim.is-valid { border-color: var(--mint-400); color: var(--mint-400); }
 .effect {
   position: relative; width: .5rem; height: .5rem; display: grid; place-items: center;
   background: rgba(8, 11, 10, .85); border: 1px solid var(--line-2);

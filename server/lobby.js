@@ -835,7 +835,7 @@ export class Lobby {
     if (res && typeof res === 'object' && res.error) {
       return fail(isErrCode(res.error) ? res.error : ERR.INTERNAL, typeof res.detail === 'string' ? res.detail : undefined);
     }
-    return OK;
+    return msg.t === 'g.teamPeek' && res?.data ? res : OK;
   }
 
   /** Call an optional match hook without letting it throw. onLeave falls back to onDisconnect. */

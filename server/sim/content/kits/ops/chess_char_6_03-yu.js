@@ -26,7 +26,7 @@ function teleportEnemy(battle, unit, e) {
   e.x = c; e.y = r;
   battle._unblock(e);
   if (e.route) e.route.pts = null;
-  battle.fx('teleport', { x: c, y: r, id: e.id, src: unit.id });
+  battle.fx('teleport', { x: c, y: r, id: e.id, src: unit.id, skill: 'yu:s2' });
   return true;
 }
 

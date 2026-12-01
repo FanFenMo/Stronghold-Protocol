@@ -12,6 +12,7 @@ const SUCCESS_SFX = {
   'g.buy': 'buy', 'g.sell': 'sell', 'g.refresh': 'refresh', 'g.freeze': 'freeze', 'g.levelUp': 'levelup',
   'g.move': 'drop', 'g.equip': 'equip', 'g.art': 'artPlace', 'g.reward': 'pick', 'g.choice': 'pick',
   'g.band': 'confirm', 'g.bandSkip': 'back', 'g.infoReady': 'ready', 'g.emote': 'emote', 'g.destroy': 'back',
+  'g.squadPick': 'pick', 'g.squadUse': 'confirm',
 };
 
 let inflight = 0;
@@ -54,6 +55,10 @@ export const actions = {
   rerollVote: (voteId, agree) => act('g.rerollVote', {voteId, agree}),
   infoReady: () => act('g.infoReady', {setupRevision: store.get().match.public?.setupRevision ?? 0}),
   band: (bandId) => act('g.band', { bandId }),
+  squadPick: (id, round) => act('g.squadPick', { id, round }),
+  squadUse: (id, round, uid, replaceUid) => act('g.squadUse', {
+    id, round, ...(Number.isInteger(uid) ? { uid } : null), ...(Number.isInteger(replaceUid) ? { replaceUid } : null),
+  }),
   bandSkip: () => act('g.bandSkip'),
   buy: (slot) => act('g.buy', { slot }),
   refresh: () => act('g.refresh'),

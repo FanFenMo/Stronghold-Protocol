@@ -475,9 +475,31 @@ function LoadoutScreen({ st }) {
   // the detail's 普通 / 精锐 skill toggle shares one preview for its skills and 特质 (display only)
   const [previewLevel, setPreviewLevel] = useState('normal');
   const [io, setIo] = useState(null);                      // 导出 / 导入 dialog: { mode, text } | null
+  const [supportDraft, setSupportDraft] = useState(null);
+  const closeRef = useRef(null);
 
   const tab = st.tab === 'supports' ? 'supports' : 'loadout';
-  const setTab = tab => loadoutStore.set({ tab });
+  const supportState = supportDraft || { selection: st.supportOperators, entries: st.entries, ops: st.ops };
+  const editSupport = (patch) => setSupportDraft(current => ({ ...(current || supportState), ...patch }));
+  const saveSupport = () => {
+    if (!supportDraft || locked) return;
+    setEntries(supportDraft.entries);
+    setOpsMap(supportDraft.ops);
+    setSupportOperators(supportDraft.selection);
+    setSupportDraft(null);
+  };
+  const leaveSupport = async (next) => {
+    if (supportDraft && !locked) {
+      const save = await confirmDialog({ title: '保存自选编队？', text: '选择是否保存本次外援名单和干员配置。', okText: '保存', cancelText: '不保存' });
+      if (save) saveSupport();
+    }
+    setSupportDraft(null);
+    next();
+  };
+  const setTab = next => {
+    if (next !== tab) void leaveSupport(() => loadoutStore.set({ tab: next }));
+  };
+  closeRef.current = () => leaveSupport(closeLoadout);
   const lost = ready ? missingGameData() : [];
   const pick = (id) => { loadoutStore.set({ sel: id }); setNarrowDetail(true); };
   const change = (patch) => { if (base) setEntries(setChoice(loadoutStore.get().entries, base, golden, patch)); };
@@ -545,7 +567,7 @@ function LoadoutScreen({ st }) {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (document.querySelector('.modal')) return; // a confirm dialog handles its own keys
       const typing = e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName);
-      if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); closeLoadout(); return; }
+      if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); void closeRef.current(); return; }
       if (typing) return;
       if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && loadoutStore.get().tab === 'loadout') {
         const ids = filterRoster(rosterOf(data.list('chess')), loadoutStore.get().filters, loadoutStore.get().entries, getChess, getBond, loadoutStore.get().ops).map((c) => c.chessId);
@@ -573,13 +595,31 @@ function LoadoutScreen({ st }) {
   return html`<${Fragment}>
   <div class="lo" role="dialog" aria-modal="true" aria-label="干员调配">
     <div class="lo__bg" aria-hidden="true"></div>
-    <header class="lo-top"><div class="lo-top__left"><${Button} variant="ghost" class="lo-back" icon="chevronLeft" onClick=${closeLoadout}>返回<//><h1>干员调配</h1></div>
+    <header class="lo-top"><div class="lo-top__left"><${Button} variant="ghost" class="lo-back" icon="chevronLeft" onClick=${() => closeRef.current()}>返回<//><h1>干员调配</h1></div>
       <div class="lo-top__right"><span>已调整 <b>${nChanged}</b></span><span class=${cx("lo-sync", syncCls)}>${t(syncText)}</span><${Button} data-testid="loadout-export" onClick=${openExport}>导出<//><${Button} data-testid="loadout-import" onClick=${openImport}>导入<//><${Button} onClick=${resetAll}>恢复默认<//></div></header>
-    <nav class="lo-support__tabs"><${Button} data-testid="loadout-open" onClick=${() => setTab('loadout')}>干员调配<//><${Button} data-testid="support-open" onClick=${() => setTab('supports')}>外援干员<//></nav>
+    <nav class="lo-support__tabs"><${Button} data-testid="loadout-open" onClick=${() => setTab('loadout')}>干员调配<//><${Button} data-testid="support-open" onClick=${() => setTab('supports')}>自选编队<//></nav>
     <p class="lo-note">${locked ? '本局配置已锁定，修改将在下一局生效' : fromText}</p>
     ${inMatch && hasDeadline(infoDeadline) ? html`<${Countdown} deadline=${infoDeadline} label="调配截止" />` : null}
     ${!ready ? html`<${Spinner} />` : lost.length ? html`<${DataMissing} files=${lost} />` : tab === 'supports'
-      ? html`<${SupportRoster} records=${data.list('chess')} selection=${st.supportOperators} onChange=${setSupportOperators} locked=${locked} />`
+      ? html`<${SupportRoster} records=${data.list('chess')} selection=${supportState.selection}
+        onChange=${selection => editSupport({ selection })} locked=${locked} dirty=${!!supportDraft} onSave=${saveSupport}
+        renderDetail=${(record, selected, canSelect) => {
+          const { base, golden } = recordsOf(record.chessId, getChess);
+          const select = patch => {
+            const tier = base.tier;
+            const selection = selected ? supportState.selection : {
+              ...supportState.selection, [tier]: [...supportState.selection[tier], base.chessId],
+            };
+            editSupport({ selection, ...patch });
+          };
+          return html`<section class="lo-support__detail">
+            <${Detail} m=${m} chess=${base} golden=${golden} entries=${supportState.entries} ops=${supportState.ops}
+              locked=${locked || (!selected && !canSelect)} level=${golden ? previewLevel : 'normal'} onLevel=${setPreviewLevel}
+              onChange=${patch => select({ entries: setChoice(supportState.entries, base, golden, patch) })}
+              onOps=${(charId, patch) => select({ ops: setOps(supportState.ops, charId, patch) })}
+              onReset=${() => editSupport({ entries: resetChoice(supportState.entries, base.chessId), ops: resetOps(supportState.ops, base.charId) })} />
+          </section>`;
+        }} />`
       : html`<main class=${cx('lo-body', narrowDetail && 'is-detail')}>
       <section class="lo-roster">
         <${Filters} m=${m} filters=${st.filters} bonds=${bonds} onFilters=${(filters) => loadoutStore.set({ filters })} />

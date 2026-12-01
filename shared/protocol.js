@@ -330,6 +330,8 @@ export const C2S = {
   'g.bandFocus': { bandId: nullable(isId), $optional: ['bandId'] },
   'g.buy': { slot: (v) => isInt(v, 0, 15) },
   'g.refresh': {},
+  'g.squadPick': { id: isId, round: (v) => isInt(v, 1, 999) },
+  'g.squadUse': { id: isId, round: (v) => isInt(v, 1, 999), uid: isUid, replaceUid: isUid, $optional: ['uid', 'replaceUid'] },
   'g.freeze': {},
   'g.levelUp': {},
   'g.sell': { uid: isUid },
@@ -345,6 +347,7 @@ export const C2S = {
   'g.ready': { ready: isBool },
   'g.emote': { id: (v) => EMOTES.includes(v) },
   'g.watch': { fieldId: (v) => isStr(v, 32) },
+  'g.teamPeek': {},
   'g.autoplay': { on: isBool },
   // solo pause (official PauseUp / ResumeUp, DESIGN §14): freezes the running battle (field clock, deadlines, the
   // browser's local runner) — solo matches only (co-op ⇒ WRONG_PHASE), only while a battle runs; m.public.paused

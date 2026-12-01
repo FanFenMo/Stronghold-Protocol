@@ -125,7 +125,7 @@ export default {
             if (c.attacker !== unit || !unit.skill?.active || !c.profile) return;
             const shot = s2Ammo - num(unit.skill.ammoLeft) + 1;
             const over = shot > s2Ammo * HORN_S2_OVERLOAD_AT + 1e-9;
-            if (over && !unit.mem.hornS2Over) battle.fx('overload', { x: unit.x, y: unit.y, id: unit.id });
+            if (over && !unit.mem.hornS2Over) battle.fx('overload', { x: unit.x, y: unit.y, id: unit.id, skill: 'horn:overload' });
             unit.mem.hornS2Over = over;
             if (!over || !(magic > 0)) return;
             // decided at the shot (a shell still in flight when the skill ends keeps it): the effective profile of this

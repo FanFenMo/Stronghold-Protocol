@@ -86,7 +86,7 @@ export function helperStats(m, ps, results) {
   let layers = 0;
   const pending = ps.pendingLayerGains;
   for (const [id, b] of Object.entries(ps.bonds || {})) {
-    if (!b || !b.active) continue;
+    if (!b || !b.active || m.gd.bond?.(id)?.noStack) continue;
     active = true;
     const stored = Number(ps.layers && ps.layers[id]) || Number(b.layers) || 0;
     const gain = pending && Number(pending[id]);

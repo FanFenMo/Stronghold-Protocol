@@ -107,7 +107,7 @@ test('two milestones owed at prep end both wait: no golden before the fight; the
   h.m.dispose();
 });
 
-test('hand and temp full at prep end: the new hammer is destroyed, the equipped one stays, and the next prep does not put a golden in the slot', () => {
+test('due overflow clears before hammer grants, which then wait until the next prep to merge', () => {
   const h = fresh();
   const { ps, carrier, equipped } = arm(h, { layers: 50, fill: true });
   h.m.endPrep();
@@ -115,14 +115,12 @@ test('hand and temp full at prep end: the new hammer is destroyed, the equipped 
   assert.equal(carrier.items[0].uid, equipped.uid);
   assert.equal(carrier.items[0].id, HAMMER);
   assert.equal(copies(ps, GOLDEN), 0);
-  assert.equal(copies(ps, HAMMER), 1);
-  const toasts = h.sent.filter(([, msg]) => msg.t === 'm.toast').map(([, msg]) => msg.text);
-  assert.equal(toasts.filter((t) => t === '整备区已满，获得的装备已销毁').length, 2);
+  assert.equal(copies(ps, HAMMER), 3);
+  assert.deepEqual(ps.temp.filter(Boolean).map(p => p.id), [HAMMER, HAMMER]);
   const input = FakeBattle.instances.at(-1).opts.players[0];
   assert.ok(input.units.find((u) => u.uid === carrier.uid).items.includes(HAMMER));
   h.toPrep(2);
-  assert.equal(carrier.items[0].uid, equipped.uid, 'nothing was merged into the slot');
-  assert.equal(copies(ps, GOLDEN), 0);
+  assert.equal(copies(ps, GOLDEN), 1);
   assert.equal(copies(ps, HAMMER), 1);
   h.m.dispose();
 });

@@ -209,7 +209,8 @@ describe('shop', () => {
     assert.equal(shopBlockReason('levelUp', { priv: { ...priv, shop: { ...priv.shop, level: 6 } }, editable: true }), '调度中心已达最高等级');
     assert.equal(shopBlockReason('refresh', { priv: { ...priv, funds: 0 }, editable: true }), '资金不足');
     assert.equal(shopBlockReason('refresh', { priv: { ...priv, funds: 0, shop: { ...priv.shop, refreshPrice: 0 } }, editable: true }), null, 'free refresh');
-    assert.match(shopBlockReason('ready', { priv: { ...priv, canReady: false } }), /临时整备区/);
+    assert.equal(shopBlockReason('ready', { priv: { ...priv, canReady: false } }), '当前无法准备就绪');
+    assert.equal(shopBlockReason('ready', { priv: { ...priv, temp: [{ uid: 1 }] } }), null);
     assert.equal(shopBlockReason('ready', { priv }), null);
     assert.equal(shopBlockReason('buy', { priv: { ...priv, alive: false }, editable: true }), '你已被淘汰');
     assert.equal(shopBlockReason('buy', {}), '尚未就绪');

@@ -84,7 +84,7 @@ export default {
           }
           const [sr, sc] = frontOf(unit.tileR, unit.tileC, unit.dir, stop);
           const fromX = unit.x, fromY = unit.y;
-          battle.fx('anchor', { x: sc, y: sr, id: unit.id, fromX, fromY, r: radius });
+          battle.fx('anchor', { x: sc, y: sr, id: unit.id, fromX, fromY, r: radius, skill: 'ulpia:flight' });
           for (const e of battle.foesInRadius(sc, sr, radius)) {
             battle.dealDamage(unit, e, { amount: unit.s.atk * num(bb.atk_scale), type: 'phys', isSkill: true, tags: ['skill', 'anchor'] });
             if (e.alive) battle.applyStatus(e, 'stun', { duration: num(bb.stun), source: unit });

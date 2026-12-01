@@ -57,6 +57,7 @@ test('a resolved record carries no annotation; the full record minus them is wha
       const r = atPotential(c, p);
       assert.notEqual(r, c);
       assert.equal(JSON.stringify(r).match(/"pot(Down|Min|Below)"/), null, `${c.chessId} @${p}`);
+      if (c.isOriginal) assert.deepEqual(r.stats, c.stats, `${c.chessId} uses its authored stats at every potential`);
     }
     if (hasPotentialData(c)) n++;
   }
@@ -67,7 +68,7 @@ test('a resolved record carries no annotation; the full record minus them is wha
   assert.deepEqual(stripPotential({ a: [{ potMin: 4, potBelow: { x: 1 }, x: 2 }], potDown: { 0: {} } }), { a: [{ x: 2 }] });
 });
 
-test('every chess and 自选 form at every potential: the raw keyframes plus the potential steps up to it (character_table)', { skip: !HAS_CACHE && 'no .cache/gamedata' }, () => {
+test('every sourced chess and 自选 form at every potential: the raw keyframes plus the potential steps up to it (character_table)', { skip: !HAS_CACHE && 'no .cache/gamedata' }, () => {
   const CT = raw('character_table');
   const KEY = { MAX_HP: 'maxHp', ATK: 'atk', DEF: 'def', MAGIC_RESISTANCE: 'res', COST: 'cost', RESPAWN_TIME: 'respawnTime', ATTACK_SPEED: 'aspd' };
   const steps = (charId, rank) => {
@@ -91,10 +92,10 @@ test('every chess and 自选 form at every potential: the raw keyframes plus the
   };
   let n = 0;
   for (const c of Object.values(chess)) {
-    if (c.isDiy || !c.charId) continue;
+    if (c.isDiy || c.isOriginal || !c.charId) continue;
     for (let rank = 0; rank <= FULL_RANK; rank++) { const r = atRank(c, rank); check(c.chessId, c.charId, c.status, r.statsBase ?? r.stats, rank); n++; }
   }
-  // 558 条记录减去 8 条 isDiy 的「甄选干员」，每条验证六档潜能。
+  // 原始表对应 550 条记录，每条验证六档潜能。
   assert.equal(n, 550 * 6);
   let forms = 0;
   for (const [charId, u] of Object.entries(backups.units)) {
@@ -129,7 +130,7 @@ test('talent candidates at every potential: each talent is the last one unlocked
     }
   };
   for (const c of Object.values(chess)) {
-    if (c.isDiy || !c.charId) continue;
+    if (c.isDiy || c.isOriginal || !c.charId) continue;
     checkList(c.chessId, c.charId, c.status, c.talentsBase ?? c.talents);
   }
   for (const [charId, u] of Object.entries(backups.units)) for (const f of Object.values(u.forms)) checkList(`${charId}@${f.status.phase}/${f.status.level}`, charId, f.status, f.talents);

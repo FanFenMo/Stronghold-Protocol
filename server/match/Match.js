@@ -135,6 +135,7 @@ import { PHASE, ERR, EMOTES, EMOTE_COOLDOWN_MS, GEO, modeIdFor, layerGainRoom } 
 import { Battle } from '../sim/Battle.js';
 import { DataSource } from '../sim/simdata.js';
 import { createRng, deriveSeed } from '../sim/rng.js';
+import { pickSquadCommand, playFollowerCommand, useSquadCommand } from './squadCommands.js';
 import { GameData } from './gamedata.js';
 import { RealScheduler } from './scheduler.js';
 import { SharedPool, drawDisabledBonds } from './pool.js';
@@ -437,7 +438,7 @@ export class Match {
     }
     try { this.flush(); } catch (e) { this.reportError('flush', e); }
     if (res && typeof res === 'object' && res.error) return res;
-    return OK;
+    return msg.t === 'g.teamPeek' && res?.data ? res : OK;
   }
 
   /**
@@ -882,6 +883,23 @@ export class Match {
     return f ? f.fieldId : null;
   }
 
+  teamPeek() {
+    const boards = this.order.filter(ps => ps.alive && !ps.left).map(ps => ({
+      playerId: ps.playerId,
+      units: boardOrder(ps.board).flatMap(({ piece }) => {
+        if (piece.kind !== 'chess') return [];
+        const rec = this.gd.chess(piece.id);
+        return [{
+          id: piece.id,
+          golden: !!rec?.isGolden,
+          tier: rec?.tier,
+          equipment: (piece.items || []).map(item => this.gd.isGolden(item.id)),
+        }];
+      }),
+    }));
+    return { ok: true, data: { boards } };
+  }
+
   publicView() {
     const v = {
       t: 'm.public',
@@ -1118,6 +1136,8 @@ export class Match {
       case 'g.bandFocus': return this.bandFocus(ps, msg.bandId ?? null);
       case 'g.buy': return ps.buy(msg.slot);
       case 'g.refresh': return ps.refresh();
+      case 'g.squadPick': return pickSquadCommand(ps, msg.id, msg.round);
+      case 'g.squadUse': return useSquadCommand(ps, msg.id, msg.round, msg.uid, msg.replaceUid);
       case 'g.freeze': return ps.freeze();
       case 'g.levelUp': return ps.levelUp();
       case 'g.sell': return ps.sell(msg.uid);
@@ -1131,6 +1151,7 @@ export class Match {
       case 'g.ready': return ps.setReady(!!msg.ready);
       case 'g.emote': return this.emote(ps, msg.id);
       case 'g.watch': return this.watch(ps, msg.fieldId);
+      case 'g.teamPeek': return this.teamPeek();
       case 'g.autoplay': return this.setAutoplay(ps, !!msg.on);
       case 'g.pause': return this.setPause(ps, !!msg.on);
       // the stats the board's units start their next battle with (the detail card in prep, user playtest #4 item 7)
@@ -1836,6 +1857,7 @@ export class Match {
     };
     this.later(this.scaled(DELAYS.BOT_ACTION + i * DELAYS.BOT_STAGGER), () => {
       if (!valid()) return;
+      playFollowerCommand(ps);
       drive(botPrepBeginSteps(this, ps), '', (job) => {
         if (!job) { end(null); return; }
         const slice = () => {
@@ -1873,12 +1895,6 @@ export class Match {
 
   prepDeadline() {
     if (this.phase !== PHASE.PREP) return;
-    for (const ps of this.alivePlayers()) {
-      if (ps.ready) continue;
-      ps.resolveTemp();
-      ps.ready = true;
-      ps.dirty();
-    }
     this.endPrep();
   }
 
@@ -1887,6 +1903,10 @@ export class Match {
     this.setDeadline(0);
     const alive = this.alivePlayers();
     this._endingPrep = true;
+    for (const ps of alive) {
+      ps.ready = true;
+      ps.resolveTemp();
+    }
     for (const ps of alive) this.dispatch(ps, 'onPrepEnd', { round: this.round });
     for (const ps of alive) ps.endPrep();
     this._endingPrep = false;

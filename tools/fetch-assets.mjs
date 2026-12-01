@@ -78,6 +78,7 @@ import { skelParserAvailable } from './assets/skel.mjs';
 import { applyProsperityAssets } from './prosperity-data.mjs';
 import { applyColumbiaAssets } from './columbia-data.mjs';
 import { applyStrategyAssets } from './strategy-data.mjs';
+import { applySquadAssets } from './squad-data.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ASSETS = join(ROOT, 'public', 'assets');
@@ -466,6 +467,7 @@ async function main() {
   applyProsperityAssets(body);
   applyColumbiaAssets(body);
   applyStrategyAssets(body);
+  applySquadAssets(body);
   const fontFaces = {};
   for (const [name, f] of Object.entries(fonts.files)) fontFaces[name] = f;
   body.fonts = opts.addOnly && current?.fonts ? current.fonts

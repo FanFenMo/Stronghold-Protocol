@@ -184,7 +184,7 @@ function kitFirstAoe(ab) {
     dealt(c, b, e, a) {
       if (a.done) return;
       a.done = true;
-      b.fx('explode', { x: c.target.x, y: c.target.y, r: 1, kind: 'aoeAttack' });
+      b.fx('explode', { x: c.target.x, y: c.target.y, r: 1, kind: 'wdrrlFirst' });
       for (const u of b.alliesInRadius(c.target.x, c.target.y, 1)) {
         if (u !== c.target) hurt(b, e, u, e.s.atk * scale, 'phys', { ignoreSelect: true, tags: ['aoeAttack'] });
       }

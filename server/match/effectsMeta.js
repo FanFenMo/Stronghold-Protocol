@@ -43,6 +43,7 @@ import { registerAllMeta } from '../sim/content/index.js';
 import { registerBuiltins } from './builtinMeta.js';
 import { strategyIds } from '../../shared/strategies.js';
 import { trophySixShop } from './trophyShop.js';
+import { openSquadDice } from './squadCommands.js';
 
 export const HOOKS = Object.freeze([
   'onRoundStart', 'onIncome', 'onPrepStart', 'onPrepEnd', 'onGain', 'onSold', 'onRefresh', 'onPrice', 'onBuy',
@@ -210,7 +211,11 @@ export class EffectDispatcher {
       // 1. globals
       for (const [key, h] of reg.globals()) this._call(ps, key, h, hook, { kind: 'global', key }, ev);
       // 2. band
-      for (const bandId of strategyIds(ps)) {
+      const strategies = strategyIds(ps);
+      const command = ps.squadDice?.current || ps.squadRound;
+      const passiveBand = command?.round === this.m.round ? command.passiveBand : null;
+      const effectBands = passiveBand && !strategies.includes(passiveBand) ? [...strategies, passiveBand] : strategies;
+      for (const bandId of effectBands) {
         const key = `band:${bandId}`;
         const h = reg.get(key);
         if (h) this._call(ps, key, h, hook, { kind: 'band', key, bandId, band: this.m.gd.band(bandId) }, ev);
@@ -642,6 +647,7 @@ export function makeCtx(m, ps, source, hook, ev = null) {
 
     // ---- bounties / choices
     addBounty: (card) => m.addBounty(ps, card),
+    openSquadDice: () => openSquadDice(ps),
 
     // ---- messaging
     toast: (text, kind = 'info') => m.toast(ps, kind, String(text)),

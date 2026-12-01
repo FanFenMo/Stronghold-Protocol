@@ -254,12 +254,12 @@ export function applyBoard(m, ps, plan, r, rng, { profile = 1 } = {}) {
     ps.hand[i] = p;
     return p;
   });
-  // items: best carriers are damage dealers (elites / higher tiers first), two each
+  // items: best carriers are damage dealers (elites / higher tiers first), up to their equipment capacity
   const carriers = pieces.filter((p) => isDealer(gd.chess(p.id))).sort((a, b) => gd.tierOf(b.id) + (gd.isGolden(b.id) ? 2 : 0) - gd.tierOf(a.id) - (gd.isGolden(a.id) ? 2 : 0));
   const order = carriers.concat(pieces.filter((p) => !carriers.includes(p)));
   let ci = 0;
   for (const id of plan.items) {
-    while (ci < order.length && order[ci].items.length >= gd.equipPerChess) ci++;
+    while (ci < order.length && order[ci].items.length >= gd.equipSlots(order[ci].id)) ci++;
     if (ci >= order.length) break;
     order[ci].items.push(ps.newPiece('item', id));
   }

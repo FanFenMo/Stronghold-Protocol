@@ -1,6 +1,6 @@
 // Equip-replace dialog (research 04 §"Replacement" / 09 §1.2 UseEquipUp { charChessInstId, equipChessInstId,
-// isChangeEquip, unloadInstId }; PRTS 帮助 "达到上限强行佩戴会改为替换装备"): an item dropped on an operator whose two
-// equipment slots are used opens this dialog. It shows the operator, the incoming item and the two equipped items
+// isChangeEquip, unloadInstId }; PRTS 帮助 "达到上限强行佩戴会改为替换装备"): an item dropped on an operator whose
+// equipment slots are full opens this dialog. It shows the operator, the incoming item and the equipped items
 // (icon, tier, name, effect); the player picks the one to replace — it is DESTROYED — and confirms: g.equip
 // {itemUid, targetUid, replaceUid}. 取消 / ✕ / Esc / the backdrop change nothing (no intent is sent).
 // Official look from the local ui/battle sprites (equip_replace_bg, _opiton_bg, _opition_select_01/02_bg, _arrow_line /
@@ -16,6 +16,7 @@ import { useEffect, useState } from '../../vendor/hooks.module.js';
 import { html, Modal, Button, TierChip, MicroLabel } from './components.js';
 import { UnitThumb, RichText, GIcon } from './gameComponents.js';
 import { localAsset } from '../data.js';
+import { equipmentCapacity } from '../../../shared/itemRules.js';
 
 const cx = (...p) => p.flat().filter(Boolean).join(' ');
 const isObj = (v) => !!v && typeof v === 'object';
@@ -33,12 +34,15 @@ export function replaceRequest(ctx, intent, getChess = () => null, getItem = () 
   const item = ctx?.pieces?.get(intent.fields.itemUid)?.piece;
   if (!isObj(target) || target.kind !== 'chess' || !isObj(item) || item.kind !== 'item') return null;
   const equipped = (Array.isArray(target.items) ? target.items : []).filter((it) => isObj(it) && Number.isInteger(it.uid));
-  if (equipped.length < 2) return null;
+  const chess = ctx.getChess?.(target.id) || getChess(target.id);
+  const capacity = equipmentCapacity(chess, ctx.equipPerChess);
+  if (equipped.length < capacity) return null;
   const rec = (id) => getItem(id) || null;
   return {
     targetUid: target.uid,
     targetId: target.id,
-    targetName: getChess(target.id)?.name || '该干员',
+    targetName: chess?.name || '该干员',
+    capacity,
     golden: !!target.golden,
     item: { uid: item.uid, id: item.id, name: rec(item.id)?.name || '装备' },
     options: equipped.map((it) => ({ uid: it.uid, id: it.id, name: rec(it.id)?.name || it.id })),
@@ -112,7 +116,7 @@ export function EquipReplaceDialog({ request, getItem = () => null, busy = false
         <${Button} variant="secondary" icon="close" class="eqr__cancel" onClick=${onCancel}>取消<//>
         <${Button} variant="danger" class="eqr__ok" disabled=${!chosen} loading=${busy} data-autofocus onClick=${() => chosen && onConfirm(chosen.uid)}>
           ${confirmIcon ? html`<img class="eqr__ok-icon" src=${confirmIcon} alt="" draggable=${false} />` : null}确认替换<//>`}>
-      <p class="eqr__lead">「<b>${request.targetName}</b>」的装备栏已满（2/2）。选择一件装备进行替换，<b class="t-red">被替换的装备将被销毁</b>。</p>
+      <p class="eqr__lead">「<b>${request.targetName}</b>」的装备栏已满（${request.options.length}/${request.capacity}）。选择一件装备进行替换，<b class="t-red">被替换的装备将被销毁</b>。</p>
       <div class="eqr__top">
         <div class="eqr__op" title=${request.targetName}>
           <span class="eqr__ava"><${UnitThumb} kind="chess" id=${request.targetId} golden=${request.golden} size="md" /></span>

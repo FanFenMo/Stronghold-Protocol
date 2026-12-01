@@ -12,6 +12,7 @@ import { normalizeToken } from '../simdata.js';
 import { isPotential, isCultivate } from '../../../shared/potential.js';
 import { setupUnitKit } from '../content/index.js';
 import { installTraitAttackSpeed } from '../content/traitMods.js';
+import { bondRecord } from '../content/support/index.js';
 import { clone } from './util.js';
 
 export class BattlePlayers {
@@ -19,6 +20,8 @@ export class BattlePlayers {
     const bossLike = this.kind === 'boss' || this.kind === 'hidden';
     const side = p.side === 'R' ? 'R' : 'L';
     const mirror = bossLike && side === 'R';
+    const bonds = clone(p.bonds ?? {});
+    for (const [id, bond] of Object.entries(bonds)) if (bond && bondRecord(id)?.noStack) bond.layers = 0;
     const ps = {
       playerId: p.playerId,
       seat: p.seat ?? this.players.length,
@@ -31,7 +34,7 @@ export class BattlePlayers {
       // default direction of this player's units on this field (the FA right side is mirrored: RIGHT ↔ LEFT)
       dir: mirror ? 'LEFT' : 'RIGHT',
       half: mirror || (Number(p.colOffset) || 0) >= 8 ? 'R' : 'L',
-      bonds: clone(p.bonds ?? {}),
+      bonds,
       bandId: p.bandId ?? null,
       extraBands: clone(p.extraBands ?? []),
       playerEffects: clone(p.playerEffects ?? []),

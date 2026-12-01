@@ -229,7 +229,7 @@ test('terrain 机变 card (模拟战场演变·模式二 on 战场 m02): an oper
   assert.ok(ps.temp.includes(a), 'hand full → temp');
   assert.equal(ps.board.get('12,5'), r, 'a ranged operator stays on the new 射击台');
   assert.ok(!ps.battleInput().units.some((u) => u.uid === a.uid));
-  assert.equal(ps.tempEmpty, false, 'temp blocks Ready until the operator is re-placed');
+  assert.equal(ps.tempEmpty, false, 'the evicted operator occupies a temp slot');
   checkInvariants(m);
   m.dispose();
 });
