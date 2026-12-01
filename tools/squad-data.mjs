@@ -5,6 +5,7 @@ const DESCRIPTION = '【不稳定要素】从第4回合起可把突变细胞拖�
 const RIVET = 'chess_custom_rivet_guard_a';
 const RIVET_ELITE = 'chess_custom_rivet_guard_b';
 const RIVET_ART = '/img/bands/rivet-guard.png';
+const RIVET_NAME = '暴躁铁皮';
 
 export function applySquadAssets(assets) {
   Object.assign(assets.bands, {
@@ -37,7 +38,7 @@ function addRivetGuard(files) {
     };
     files.chess[id] = {
       chessId: id, baseId: RIVET, goldenId: RIVET_ELITE, isGolden, tier: 5, identifier: isGolden ? 91402 : 91401,
-      isHidden: true, isDiy: false, isOriginal: true, visible: false, chessType: 'PRESET', charId: 'custom_rivet_guard', name: '铆卫',
+      isHidden: true, isDiy: false, isOriginal: true, visible: false, chessType: 'PRESET', charId: 'custom_rivet_guard', name: RIVET_NAME,
       rarity: 5, profession: 'TANK', subProfessionId: 'protector', subProfessionName: '铁卫', position: 'MELEE',
       bonds: ['emptyShip'], garrisonIds: [], price: 0, sellPrice: 0, upgradeNum: 3, upgradeChessId: isGolden ? null : RIVET_ELITE,
       equipSlotNum: isGolden ? 6 : 4, rangeGrid: [[0, 0], [0, 1]], dmgType: 'phys', attackKind: 'melee',
@@ -55,8 +56,8 @@ function addRivetGuard(files) {
   }
   if (!files.bonds.emptyShip.members.includes(RIVET)) files.bonds.emptyShip.members.push(RIVET);
   addBand(files, {
-    bandId: 'band_field_engineers', sortId: 47, name: '工事动员', title: '预制防线', hp: 22,
-    text: '第 1、5、9 回合各获得一台铆卫。铆卫仅由该策略发放，普通形态可装备 4 件装备，精锐形态可装备 6 件。',
+    bandId: 'band_field_engineers', sortId: 47, name: '森蚺', title: '预制防线', hp: 22,
+    text: `第 1、5、9 回合各获得一台${RIVET_NAME}。${RIVET_NAME}仅由该策略发放，普通形态可装备 4 件装备，精锐形态可装备 6 件。`,
     buffs: [1, 5, 9].map(round => ({
       key: 'preparation_start_gain_chess_from_round', bb: { round, count: 1 }, bbStr: { chess: RIVET, type: 'char' },
     })),
