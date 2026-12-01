@@ -80,12 +80,14 @@ test('an operator kit file op-<codename>.js registers its backed-up character fo
 
 test('a kit file <chessId>-<codename>.js registers the kit of <chessId>_a (codename: its charId without char_<n>_)', async () => {
   for (const file of KIT_FILES.flat()) {
+    const original = /^custom-([a-z-]+)\.js$/.exec(file);
     const m = /^(chess_char_\w+?)-([a-z0-9]+)\.js$/.exec(file);
-    assert.ok(m, `${file}: name`);
-    const key = `${m[1]}_a`;
+    assert.ok(m || original, `${file}: name`);
+    const key = original ? `chess_custom_${original[1].replaceAll('-', '_')}_a` : `${m[1]}_a`;
     const rec = CHESS[key];
     assert.ok(rec, `${file}: no data record ${key}`);
-    assert.equal(String(rec.charId).replace(/^char_\d+_/, ''), m[2], `${file}: code name of ${rec.charId}`);
+    if (original) assert.equal(rec.isOriginal, true);
+    else assert.equal(String(rec.charId).replace(/^char_\d+_/, ''), m[2], `${file}: code name of ${rec.charId}`);
     const mod = await import(`../../server/sim/content/kits/ops/${file}`);
     assert.deepEqual(Object.keys(mod.default), [key], `${file}: default export`);
     assert.equal(typeof mod.default[key], 'function', `${file}: kit builder`);

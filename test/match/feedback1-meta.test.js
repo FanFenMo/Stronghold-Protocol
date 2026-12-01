@@ -361,20 +361,20 @@ test('#4 per-piece state rides on the returned equipment: 商业包装方案 kee
   m.dispose();
 });
 
-test('#4 strategy 昆图斯 end to end: the R3 cell survives its first transformation; a bot injects its weakest single normal operator, never an elite', () => {
+test('#4 strategy 昆图斯 end to end: the R4 cell survives its first transformation; a bot injects its weakest single normal operator, never an elite', () => {
   const h = makeMatch({ mode: 'coop', difficulty: 'NORMAL', humans: 1, bots: 1, seed: 21, registry: REG, fake: true }).start();
   const m = h.m;
   h.toPrep(1, { band: 'band_quintus' });
   const ps = h.ps('p_0');
   assert.equal(ps.bandId, 'band_quintus');
-  h.toPrep(3, { band: 'band_quintus' });
-  assert.equal(ownedItems(ps, CELL).length, 1, 'R3: the strategy grants the cell');
-  // equip it on a deployed operator (any) and play the R3 battle
+  h.toPrep(4, { band: 'band_quintus' });
+  assert.equal(ownedItems(ps, CELL).length, 1, 'R4: the strategy grants the cell');
+  // equip it on a deployed operator (any) and play the R4 battle
   const target = ps.allChess()[0] || give(m, ps, plainOf(m, 1)[0], 'board', legalTileFor(m, ps, plainOf(m, 1)[0]));
   assert.deepEqual(equip(m, ownedItems(ps, CELL)[0], target), OK);
-  h.toPrep(4);
+  h.toPrep(5);
   const owned = [...ownedItems(ps, CELL), ...ps.allChess().flatMap((p) => (p.items || []).filter((it) => it.id === CELL))];
-  assert.equal(owned.length, 1, 'R4: the cell is still owned after its transformation');
+  assert.equal(owned.length, 1, 'R5: the cell is still owned after its transformation');
   m.dispose();
 
   // the bot's choice: its least valuable single normal operator below 6阶 — never an elite, a merge pair or a 6阶

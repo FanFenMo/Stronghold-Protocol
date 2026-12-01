@@ -43,6 +43,7 @@ import { registerAllMeta } from '../sim/content/index.js';
 import { registerBuiltins } from './builtinMeta.js';
 import { strategyIds } from '../../shared/strategies.js';
 import { trophySixShop } from './trophyShop.js';
+import { openSquadDice } from './squadCommands.js';
 
 export const HOOKS = Object.freeze([
   'onRoundStart', 'onIncome', 'onPrepStart', 'onPrepEnd', 'onGain', 'onSold', 'onRefresh', 'onPrice', 'onBuy',
@@ -646,6 +647,7 @@ export function makeCtx(m, ps, source, hook, ev = null) {
 
     // ---- bounties / choices
     addBounty: (card) => m.addBounty(ps, card),
+    openSquadDice: () => openSquadDice(ps),
 
     // ---- messaging
     toast: (text, kind = 'info') => m.toast(ps, kind, String(text)),

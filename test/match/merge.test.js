@@ -130,7 +130,7 @@ test('merge from two board copies with a full hand: the elite takes the copy tha
   m.dispose();
 });
 
-test('merge whose copies are not deployed (temp) with a full hand overflows the elite into temp (blocks ready until resolved)', () => {
+test('a merge with a full hand leaves the elite in temp until prep ends', () => {
   const { m, ps } = prep(23);
   const ids = chessOfTier(1, (c) => c.position === 'MELEE').filter((c) => m.pool.has(c));
   const id = ids[0];
@@ -142,7 +142,7 @@ test('merge whose copies are not deployed (temp) with a full hand overflows the 
   assert.deepEqual(m.handle('p_0', { t: 'g.buy', slot: 0 }), { ok: true });
   assert.ok(ps.temp.some((p) => p && p.id === DATA.chess[id].goldenId), 'elite overflowed into temp');
   assert.equal(ps.board.size, 0, 'nothing was deployed');
-  assert.deepEqual(m.handle('p_0', { t: 'g.ready', ready: true }), { error: ERR.TEMP_NOT_EMPTY });
+  assert.deepEqual(m.handle('p_0', { t: 'g.ready', ready: true }), { ok: true });
   checkInvariants(m);
   m.dispose();
 });

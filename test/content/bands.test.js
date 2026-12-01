@@ -9,6 +9,7 @@ import { createRegistry } from '../../server/match/effectsMeta.js';
 import { hasBattlePart, amedicCharsFor, PRIO_BAND_REVIVE } from '../../server/sim/content/bands/battle.js';
 import { bandMetaHandler, duckReplace } from '../../server/sim/content/bands/meta.js';
 import { PRIO_REVIVE, PRIO_RESPAWN } from '../../server/sim/content/items/battle.js';
+import { beginSquadRound, pickSquadCommand, squadCommandView } from '../../server/match/squadCommands.js';
 import * as bands from '../../server/sim/content/bands.js';
 
 const QUIET = { warn() {}, error() {}, info() {} };
@@ -66,18 +67,18 @@ const slotOf = (id) => ({ kind: 'chess', id, basePrice: DATA.chess[id].tier === 
 // ---------------------------------------------------------------------------------------------------------------
 // data / wiring
 
-test('bands.js wires all 44 bands: 31 prep handlers, battle parts, 鸭爵 global and effectless squads', () => {
+test('the 47 band records have the expected prep, battle and command wiring', () => {
   assert.equal(typeof bands.install, 'function');
   assert.equal(typeof bands.registerMeta, 'function');
   const ids = Object.keys(DATA.bands);
-  assert.equal(ids.length, 44);
+  assert.equal(ids.length, 47);
   const meta = ids.filter((id) => REG.has(`band:${id}`));
   const battle = ids.filter(hasBattlePart);
-  assert.equal(meta.length, 31);
+  assert.equal(meta.length, 33);
   assert.deepEqual(battle.sort(), ['band_amedic', 'band_amiya', 'band_chen', 'band_clementia', 'band_dusk', 'band_emperor', 'band_ermengard', 'band_humus', 'band_ioleta', 'band_mberry', 'band_qalaisa'].sort());
   assert.ok(REG.has('global:bands_ducklord'));
   const none = ids.filter((id) => !meta.includes(id) && !battle.includes(id));
-  assert.deepEqual(none.sort(), ['band_ducklord', 'band_rolling_logs', 'band_sarkazb']);
+  assert.deepEqual(none.sort(), ['band_ducklord', 'band_random', 'band_rolling_logs', 'band_sarkazb']);
   for (const id of ids) if (!meta.includes(id)) assert.equal(bandMetaHandler(id), null, id);
 });
 
@@ -154,7 +155,7 @@ test('梓兰 猎头顾问: every manual refresh copies the highest-tier shop ope
 test('fixed-round grants: 小贾斯汀 / 昆图斯 / 马克维茨 / 变形者集群 / 杰西卡 / 缪尔赛思 / 芬 / Pith / 夕 (进入休整期时)', () => {
   const CASES = [
     ['band_justin', A('3_12'), [1, 4, 7, 10]],
-    ['band_quintus', A('5_08'), [3]],
+    ['band_quintus', A('5_08'), [4]],
     ['band_malkie', A('5_07'), [1]],
     ['band_damaztic', A('6_09'), [5, 10, 15]],
     ['band_jesica', A('4_01'), [4, 7, 10, 13]],
@@ -162,6 +163,7 @@ test('fixed-round grants: 小贾斯汀 / 昆图斯 / 马克维茨 / 变形者集
     ['band_fang', A('5_04'), [8, 10, 12, 14]],
     ['band_pith', 'chess_char_1_15_a', [1]],
     ['band_dusk', 'chess_item_6_02_m', [1]],
+    ['band_field_engineers', 'chess_custom_rivet_guard_a', [1, 5, 9]],
   ];
   for (const [band, id, rounds] of CASES) {
     const { ps, roundStart } = setup({ band, seed: 5 });
@@ -174,6 +176,37 @@ test('fixed-round grants: 小贾斯汀 / 昆图斯 / 马克维茨 / 变形者集
     }
     cover(band);
   }
+});
+
+test('追随者们 draws unique commands and its selected 二重奏 pays once per round', () => {
+  const { m, ps, at } = setup({ band: 'band_random' });
+  let picked = false;
+  for (let round = 1; round <= 15 && !picked; round++) {
+    at(round);
+    beginSquadRound(ps, round);
+    const { choices } = squadCommandView(ps);
+    assert.equal(new Set(choices.map(c => c.id)).size, 2);
+    if (choices.some(c => c.id === 'encore')) picked = pickSquadCommand(ps, 'encore', round).ok;
+  }
+  assert.equal(picked, true);
+  assert.equal(squadCommandView(ps).current.kind, 'passive');
+  m.dispatch(ps, 'onMerge', { kind: 'chess' });
+  m.dispatch(ps, 'onMerge', { kind: 'chess' });
+  assert.equal(ps.offers.length, 1);
+  assert.equal(squadCommandView(ps).current.remaining, 0);
+  cover('band_random');
+  m.dispose();
+});
+
+test('复奏 adds a reward on the first operator merge of a round', () => {
+  const { m, ps } = setup({ band: 'band_bonus' });
+  m.dispatch(ps, 'onMerge', { kind: 'item' });
+  assert.equal(ps.offers.length, 0);
+  m.dispatch(ps, 'onMerge', { kind: 'chess' });
+  m.dispatch(ps, 'onMerge', { kind: 'chess' });
+  assert.equal(ps.offers.length, 1);
+  cover('band_bonus');
+  m.dispose();
 });
 
 test('杜宾 加练！: a 教鞭 every 2 rounds (even rounds)', () => {

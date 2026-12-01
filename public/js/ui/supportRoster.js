@@ -16,11 +16,11 @@ export function SupportRoster({ records, selection = EMPTY_SUPPORT_OPERATORS, on
   return html`<main class="lo-support" data-testid="support-roster">
     <p>选入的外援进入对应档位的商店和奖励池。同一干员只占一个档位。</p>
     <div class="lo-support__tabs">
-      ${[5, 6].map(n => html`<${Button} key=${n} active=${tier === n} onClick=${() => setTier(n)}>
+      ${[5, 6].map(n => html`<${Button} key=${n} data-testid=${`support-tier-${n}`} active=${tier === n} onClick=${() => setTier(n)}>
         ${n === 5 ? '五本' : '六本'} ${selection[n].length}/${SUPPORT_LIMIT}
       <//>`)}
       <${Button} variant="secondary" disabled=${locked || !selection[tier].length} onClick=${() => onChange({ ...selection, [tier]: [] })}>清空本档<//>
-      <${Button} variant="primary" disabled=${!dirty || locked} onClick=${onSave}>保存编队<//>
+      <${Button} variant="primary" data-testid="support-save" disabled=${!dirty || locked} onClick=${onSave}>保存编队<//>
     </div>
     <div class="lo-support__editor">
     <div class="lo-support__catalog" aria-label=${tier === 5 ? '五本外援' : '六本外援'}>
@@ -29,7 +29,7 @@ export function SupportRoster({ records, selection = EMPTY_SUPPORT_OPERATORS, on
           <${UnitThumb} id=${c.supportVariants?.[tier] || c.chessId} /><strong>${c.name}</strong>
         </button>
         <label class="lo-support__check">
-          <input type="checkbox" checked=${selection[tier].includes(c.supportVariants?.[tier])}
+          <input type="checkbox" data-testid=${`support-add-${tier}-${c.charId}`} checked=${selection[tier].includes(c.supportVariants?.[tier])}
             disabled=${locked || !(canAdd(c) || selection[tier].includes(c.supportVariants?.[tier]))}
             onChange=${e => e.currentTarget.checked ? add(c.supportVariants[tier]) : remove(c.supportVariants[tier])} />
           ${selection[tier].includes(c.supportVariants?.[tier]) ? '已选' : chosen.has(c.charId) ? '已在另一档' : '选入本档'}

@@ -1,6 +1,27 @@
+import { SQUAD_DICE_ID } from '../shared/strategies.js';
+import { contentHash } from './assets/manifest.mjs';
+
 const DESCRIPTION = '【不稳定要素】从第4回合起可把突变细胞拖给一名干员。战斗结算后，该干员变为高一阶的随机干员（最高六阶），突变细胞返回整备区。';
 const RIVET = 'chess_custom_rivet_guard_a';
 const RIVET_ELITE = 'chess_custom_rivet_guard_b';
+const RIVET_ART = '/img/bands/rivet-guard.png';
+
+export function applySquadAssets(assets) {
+  Object.assign(assets.bands, {
+    band_random: '/img/bands/followers.png',
+    band_bonus: '/img/bands/encore.png',
+    band_field_engineers: RIVET_ART,
+  });
+  assets.chars.custom_rivet_guard = { avatar: RIVET_ART, portrait: RIVET_ART };
+  if (assets.stats) {
+    assets.stats.bands = Object.keys(assets.bands).length;
+    assets.stats.chars = Object.keys(assets.chars).length;
+  }
+  if (assets.hash) {
+    const { version, hash, generator, stats, ...body } = assets;
+    assets.hash = contentHash(body);
+  }
+}
 
 function addRivetGuard(files) {
   for (const isGolden of [false, true]) {
@@ -9,22 +30,27 @@ function addRivetGuard(files) {
     const attackSpeed = isGolden ? 40 : 25;
     const desc = `持续 7 秒，自身防御力提高 ${Math.round(defense * 100)}%，攻击速度提高 ${attackSpeed}。`;
     const skill = {
-      skillId: 'skill_rivet_pressurize', name: '稳压作业', desc, descRaw: desc, level: isGolden ? 7 : 4,
+      skillId: 'skill_rivet_pressurize', iconId: 'skill_rivet_pressurize', name: '稳压作业', desc, descRaw: desc, level: isGolden ? 7 : 4,
       skillType: 'MANUAL', durationType: 'NONE', duration: 7, spType: 'INCREASE_WITH_TIME', spCost: 20, initSp: 5,
-      maxChargeTime: 1, increment: 1, trigger: { rule: 'DEFAULT' },
-      bb: { def: defense, attack_speed: attackSpeed }, index: 0, isDefault: true,
+      maxChargeTime: 1, increment: 1, trigger: { rule: 'DEFAULT', rawRule: 'DEFAULT' },
+      bb: { def: defense, attack_speed: attackSpeed }, index: 0, rangeGrid: null, overrideTokenKey: null,
     };
     files.chess[id] = {
       chessId: id, baseId: RIVET, goldenId: RIVET_ELITE, isGolden, tier: 5, identifier: isGolden ? 91402 : 91401,
-      isHidden: true, isDiy: false, visible: false, chessType: 'PRESET', charId: 'custom_rivet_guard', name: '铆卫',
+      isHidden: true, isDiy: false, isOriginal: true, visible: false, chessType: 'PRESET', charId: 'custom_rivet_guard', name: '铆卫',
       rarity: 5, profession: 'TANK', subProfessionId: 'protector', subProfessionName: '铁卫', position: 'MELEE',
       bonds: ['emptyShip'], garrisonIds: [], price: 0, sellPrice: 0, upgradeNum: 3, upgradeChessId: isGolden ? null : RIVET_ELITE,
       equipSlotNum: isGolden ? 6 : 4, rangeGrid: [[0, 0], [0, 1]], dmgType: 'phys', attackKind: 'melee',
+      projectile: 'none', canHitFly: false,
+      status: { phase: isGolden ? 2 : 1, level: 1, skillLevel: isGolden ? 7 : 4, equipLevel: 0 },
+      trait: { desc: '近战防御单位', descRaw: '近战防御单位', bb: {} },
+      assets: { avatar: 'custom_rivet_guard', spine: 'custom_rivet_guard' },
       stats: {
         maxHp: isGolden ? 2750 : 1400, atk: isGolden ? 535 : 270, def: isGolden ? 465 : 210, res: 0,
         cost: 16, blockCnt: isGolden ? 3 : 2, bat: 1.4, aspd: 100, respawnTime: 65, spRecovery: 1,
+        moveSpeed: 1, tauntLevel: 0, massLevel: 0,
       },
-      skill, skills: [skill], tokens: [], talents: [],
+      skill, skills: [{ ...skill, isDefault: true }], tokens: [], talents: [],
     };
   }
   if (!files.bonds.emptyShip.members.includes(RIVET)) files.bonds.emptyShip.members.push(RIVET);
@@ -71,4 +97,10 @@ export function applySquadCommandData(files) {
     buffs: [{ key: 'squad_extra_promotion_reward', bb: {}, bbStr: {} }],
   });
   addRivetGuard(files);
+  const dice = { effectId: SQUAD_DICE_ID, kind: 'ally', name: '投机骰子', desc: '从三个可用指令中选择一个，作为本局接下来使用的分队指令。', team: false };
+  if (!files.choices.cards.tactic.some(card => card.effectId === SQUAD_DICE_ID)) files.choices.cards.tactic.push(dice);
+  files.effects[SQUAD_DICE_ID] = {
+    effectId: SQUAD_DICE_ID, effectType: 'BUFF_GAIN', name: dice.name, desc: dice.desc, descRaw: dice.desc,
+    counterType: 'NONE', continuedRound: -1, buffs: [], params: {},
+  };
 }

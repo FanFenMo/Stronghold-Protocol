@@ -75,14 +75,14 @@ test('numbers: every stats/bb/enemyScale object holds only finite numbers (no nu
   assert.deepEqual(bad.slice(0, 10), [], `${bad.length} bad numeric fields`);
 });
 
-test('chess: 558 records, 260 visible non-DIY, 19 hidden normal records', () => {
-  assert.equal(Object.keys(chess).length, 558);
+test('chess: 560 records, 260 visible non-DIY, 20 hidden normal records', () => {
+  assert.equal(Object.keys(chess).length, 560);
   assert.equal(visible.length, 260);
   const perTier = {};
   for (const c of visible) perTier[c.tier] = (perTier[c.tier] || 0) + 1;
   assert.deepEqual(perTier, { 1: 17, 2: 17, 3: 21, 4: 24, 5: 90, 6: 91 });
   assert.equal(normalChess.filter((c) => c.isDiy).length, 4);
-  assert.equal(normalChess.filter((c) => c.isHidden).length, 19);
+  assert.equal(normalChess.filter((c) => c.isHidden).length, 20);
 });
 
 test('chess: ids, golden pairs and references resolve', () => {
@@ -178,8 +178,8 @@ test('items: 122 item chess with valid effects, bonds and golden links', () => {
   }
 });
 
-test('bands: 44 strategies with effects and starting LP', () => {
-  assert.equal(Object.keys(bands).length, 44);
+test('bands: 47 strategies with effects and starting LP', () => {
+  assert.equal(Object.keys(bands).length, 47);
   for (const b of Object.values(bands)) {
     assert.ok(effects[b.effectId], `${b.bandId}: effect`);
     assert.ok(isInt(b.totalHp) && b.totalHp >= 20 && b.totalHp <= 45, `${b.bandId}: totalHp`);

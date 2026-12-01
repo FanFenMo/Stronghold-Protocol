@@ -7,12 +7,6 @@ import { makeCtx } from './effectsMeta.js';
 const OK = Object.freeze({ ok: true });
 const unavailable = () => ({ error: ERR.BAD_TARGET, detail: '该指令当前不可用' });
 const FOLLOWERS = 'band_random';
-export const SQUAD_DICE = Object.freeze({
-  effectId: 'custom_squad_dice',
-  kind: 'ally',
-  name: '投机骰子',
-  desc: '从三个可用指令中选择一个，作为本局接下来使用的分队指令。',
-});
 const PROJECTION_SPENT = 'squad:projection:used';
 const COINS_READY_ROUND = 'squad:coins:readyRound';
 const MUTATION_ITEM = 'chess_item_5_08_e_a';

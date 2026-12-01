@@ -1,5 +1,4 @@
-// 临时整备区 (temp overflow) lifetime (PlayerState tempDue, research 06 §4.3 "直到溢出情况排除才可开始进行作战" /
-// "处于临时整备区的调度资源，在进入下一回合后会自动销毁"): a temp piece is resolved at the deadline of the first prep in
+// 临时整备区 (temp overflow) lifetime: a temp piece is resolved before the end effects of the first prep in
 // which its player could act on it. What overflows after that — battle-result grants, SETTLE merges, returned
 // equipment, <休整期结束时> grants after Ready — survives the round start and is shown and usable in the next prep.
 // FakeBattle; the rule auditor (server/match/audit.js) watches every match.
@@ -52,8 +51,9 @@ test('equipment granted after the battle overflows into temp, survives the round
   assert.deepEqual(kept.map((p) => p.id).sort(), GRANTS.slice(0, 2).sort(), 'not wiped at the round start');
   const view = ps.privateView();
   assert.deepEqual(view.temp.filter(Boolean).map((v) => v.uid).sort(), kept.map((p) => p.uid).sort(), 'shown in the temp row');
-  assert.equal(view.canReady, false);
-  assert.deepEqual(m.handle('p_0', { t: 'g.ready', ready: true }), { error: ERR.TEMP_NOT_EMPTY }, 'Ready is blocked until the overflow is cleared');
+  assert.equal(view.canReady, true);
+  assert.deepEqual(m.handle('p_0', { t: 'g.ready', ready: true }), { ok: true });
+  assert.deepEqual(m.handle('p_0', { t: 'g.ready', ready: false }), { ok: true });
   // usable: equip one straight from temp, destroy the other
   assert.deepEqual(m.handle('p_0', { t: 'g.equip', itemUid: kept[0].uid, targetUid: carrier.uid }), { ok: true });
   assert.ok(carrier.items.some((it) => it.uid === kept[0].uid), 'equipped from temp');
@@ -131,7 +131,7 @@ test('<休整期结束时> grants after Ready overflow into temp and are kept fo
   assert.ok(ps.temp.filter(Boolean).every((p) => ps.tempDue(p) === ps.prepsEnded), 'due at the next prep');
   h.toPrep(2);
   assert.deepEqual(ps.temp.filter(Boolean).map((p) => p.uid).sort(), uids, 'kept through COMBAT, SETTLE and the round start');
-  assert.equal(ps.privateView().canReady, false);
+  assert.equal(ps.privateView().canReady, true);
   // left alone they expire at this prep's deadline
   m.handle('p_1', { t: 'g.ready', ready: true });
   h.sched.advance(m.deadline - h.sched.now() + 1);

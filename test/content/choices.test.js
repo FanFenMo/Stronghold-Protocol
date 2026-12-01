@@ -12,6 +12,7 @@ import { applyCard, generateDraft, tacticCard } from '../../server/match/choices
 import { withBounties } from '../../server/match/waves.js';
 import { Battle } from '../../server/sim/Battle.js';
 import { bountyOf, battlePlanOf, choiceCardIds, gateOf, hasBattlePart, mapAliases, BUILTIN_REFS } from '../../server/sim/content/choices.js';
+import { SQUAD_DICE_ID } from '../../shared/strategies.js';
 
 const QUIET = { warn() {}, error() {}, info() {} };
 const REG = createRegistry({ log: QUIET });
@@ -92,7 +93,8 @@ const guard = (o = {}) => chessRec({ id: 'test_guard', stats: { maxHp: 2000, atk
 test('coverage: every 悬赏 / 战术决策 effect and every 道具补给 / 机密商店 item has a content choice: handler', () => {
   const ids = choiceCardIds(DATA);
   assert.equal(ids.bounty.length, 129, '129 ENEMY_GAIN effects');
-  assert.equal(ids.tactic.length, 43, '43 BUFF_GAIN effects');
+  assert.equal(ids.tactic.length, 44, '43 base BUFF_GAIN effects and the squad dice');
+  assert.ok(ids.tactic.includes(SQUAD_DICE_ID));
   // 56 normal EQUIP items − the 5 effect-only ones (4 special 维式重锤, 突变细胞: never sold, user playtest #4)
   assert.equal(ids.items.length, 51, '51 shop items');
   for (const id of ['chess_item_2_03_e_a', 'chess_item_3_09_e_a', 'chess_item_3_10_e_a', 'chess_item_4_09_e_a', 'chess_item_5_08_e_a']) assert.ok(!ids.items.includes(id), `${id} is never a supply card`);
@@ -501,6 +503,26 @@ test('战术决策 E2E (solo): of three identical personal cards the one picked 
 
 // =====================================================================================================================
 // 战术决策 — prep-side cards
+
+test('投机骰子 opens distinct squad commands through the registered draft handler', () => {
+  const data = dataWith('mode_single_normal', 9, 'tactic', { tactic: [SQUAD_DICE_ID] });
+  const h = makeMatch({ mode: 'solo', difficulty: 'NORMAL', humans: 1, seed: 45, data, registry: REG, fake: true });
+  const m = h.m;
+  h.start();
+  const draft = toDraft(h, 9);
+  assert.ok(draft.cards.every(card => card.id === SQUAD_DICE_ID));
+  assert.deepEqual(m.handle('p_0', { t: 'g.choice', idx: 0 }), { ok: true });
+  h.toPrep(9);
+  const view = h.ps('p_0').privateView().squadCommand;
+  assert.equal(view.source, 'dice');
+  assert.equal(new Set(view.choices.map(command => command.id)).size, 3);
+  const { id } = view.choices[0];
+  assert.deepEqual(m.handle('p_0', { t: 'g.squadPick', id, round: 9 }), { ok: true });
+  assert.equal(h.ps('p_0').privateView().squadCommand.current.id, id);
+  h.toPrep(10);
+  assert.equal(h.ps('p_0').privateView().squadCommand.current.id, id);
+  m.dispose();
+});
 
 const TEAM_PREP = ['allybuff_select_1', 'allybuff_select_2_2', 'allybuff_select_3', 'allybuff_select_4', 'allybuff_select_5', 'allybuff_select_7_1'];
 

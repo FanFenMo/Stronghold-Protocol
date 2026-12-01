@@ -13,3 +13,4 @@ export function isStrategyMedic(piece, bandId) {
   return (Array.isArray(bandId) ? bandId.includes(TOUCH_BAND) : bandId === TOUCH_BAND) && piece.kind === 'token' && piece.meta?.strategyBand === TOUCH_BAND
     && [MEDIC_TOKEN, TOUCH_TOKEN].includes(piece.id) && piece.count === 1;
 }
+export const SQUAD_DICE_ID = 'custom_squad_dice';

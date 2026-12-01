@@ -62,7 +62,8 @@
 //   cards with `team: true` apply to the picker AND every alive teammate ("若存在其他队友则他们也获得").
 
 import { weightedPick } from './waves.js';
-import { openSquadDice, SQUAD_DICE } from './squadCommands.js';
+import { openSquadDice } from './squadCommands.js';
+import { SQUAD_DICE_ID } from '../../shared/strategies.js';
 
 export const FAMILY_NAMES = { bounty: '悬赏决策', supply: '道具补给', shop: '机密商店', tactic: '战术决策' };
 
@@ -372,7 +373,6 @@ export function tacticDraftCards(gd, rng, n, { stageId = null, bondAvailable = n
   };
   const list = Array.isArray(gd.choices.cards && gd.choices.cards.tactic) ? gd.choices.cards.tactic : [];
   const pool = list.filter((c) => c && (c.kind !== 'terrain' || (stageId && c.stageId === stageId)) && gd.effect(c.effectId) && bondOk(c));
-  if (gd.band('band_random')) pool.push(SQUAD_DICE);
   const spec = gd.choices.tacticDraft && typeof gd.choices.tacticDraft === 'object' ? gd.choices.tacticDraft : null;
   const official = !!spec && (!Array.isArray(spec.rounds) || spec.rounds.includes(round));
   const kinds = official && Array.isArray(spec.kinds) && spec.kinds.length ? spec.kinds : null;
@@ -443,7 +443,7 @@ function applyDefault(m, ps, card) {
     return;
   }
   if (card.kind !== 'tactic') return;
-  if (card.id === SQUAD_DICE.effectId) {
+  if (card.id === SQUAD_DICE_ID) {
     openSquadDice(ps);
     return;
   }

@@ -28,11 +28,14 @@ for (const candidate of candidates) test(`external roster: add ${candidate.name}
       await c.page.click('[data-testid="loadout-open"]');
       await c.page.waitForSelector('[data-testid="support-open"]');
       await c.page.click('[data-testid="support-open"]');
+      await c.page.click('[data-testid="support-tier-6"]');
       const add = `[data-testid="support-add-6-${candidate.charId}"]`;
       await c.page.waitForSelector(add);
       await c.page.click(add);
-      await c.page.waitForSelector(`[data-support-picked="${id}"]`);
+      await c.page.waitForSelector(`${add}:checked`);
+      await c.page.click('[data-testid="support-tier-5"]');
       assert.equal(await c.page.$eval(`[data-testid="support-add-5-${candidate.charId}"]`, e => e.disabled), true);
+      await c.page.click('[data-testid="support-save"]');
       await c.shot('selected');
       await c.page.click('.lo-back');
       await c.click('.mode-card', '独立模拟');
@@ -70,7 +73,7 @@ for (const candidate of candidates) test(`external roster: add ${candidate.name}
     }
   });
 
-test('external roster: two choices per tier, no duplicate, removal, reload persistence and match lock',
+test('external roster: six choices per tier, no duplicate, staged save, reload persistence and match lock',
  {skip:!enabled&&'SP_E2E=1 + Chrome required',timeout:180000},async()=>{
  const srv=await startRealServer({fast:{timerScale:.5,combatSpeed:2,startRound:1,stage:'act2autochess_m01'}});
  const P=(await import('puppeteer-core')).default;
@@ -82,9 +85,11 @@ test('external roster: two choices per tier, no duplicate, removal, reload persi
   return browser;
  }};
  const c=new Client(offline,srv.base,'support-config',{prefix:'support-config'});
- const catalog=supportCatalog(records),[a,b,d,e]=catalog;
+ const catalog=supportCatalog(records);
+ const five=catalog.slice(0,6), six=catalog.slice(6,12);
  const button=(rec,t)=>`[data-testid="support-add-${t}-${rec.charId}"]`;
- const selected={5:[b.supportVariants[5],a.supportVariants[5]],6:[d.supportVariants[6],e.supportVariants[6]]};
+ const tier=t=>c.page.click(`[data-testid="support-tier-${t}"]`);
+ const selected={5:five.map(rec=>rec.supportVariants[5]),6:six.map(rec=>rec.supportVariants[6])};
  const panel=async()=>{
   await c.page.click('[data-testid="loadout-open"]');
   await c.page.waitForSelector('[data-testid="support-open"]');
@@ -93,18 +98,22 @@ test('external roster: two choices per tier, no duplicate, removal, reload persi
  };
  try{
   await c.open();await c.enter('外援配置验收');await panel();
-  for(const [rec,t] of [[a,5],[b,5],[d,6],[e,6]])await c.page.click(button(rec,t));
-  assert.equal(await c.page.$$eval('[data-support-picked]',els=>els.length),4);
-  assert.equal(await c.page.$$eval('.lo-support__actions button',els=>els.every(e=>e.disabled)),true);
-  await c.page.click(`[data-support-picked="${a.supportVariants[5]}"] button`);
-  assert.equal(await c.page.$eval(button(catalog[4],5),e=>e.disabled),false);
-  assert.equal(await c.page.$eval(button(b,6),e=>e.disabled),true);
-  await c.page.click(button(a,5));await c.shot('full');
+  for(const rec of five)await c.page.click(button(rec,5));
+  assert.equal(await c.page.$$eval('.lo-support__check input:checked',els=>els.length),6);
+  assert.equal(await c.page.$eval(button(catalog[12],5),e=>e.disabled),true);
+  await tier(6);
+  assert.equal(await c.page.$eval(button(five[0],6),e=>e.disabled),true);
+  for(const rec of six)await c.page.click(button(rec,6));
+  assert.equal(await c.page.$$eval('.lo-support__check input:checked',els=>els.length),6);
+  assert.equal(await c.page.evaluate(()=>localStorage.getItem('sp.pref.supportOperators')),null);
+  await c.page.keyboard.press('Escape');
+  await c.click('.modal__actions button[data-autofocus]','保存');
+  await c.page.waitForSelector('.lo',{hidden:true});await c.shot('full');
   assert.deepEqual(await c.page.evaluate(()=>JSON.parse(localStorage.getItem('sp.pref.supportOperators'))),selected);
   await c.page.reload({waitUntil:'domcontentloaded'});
   await c.page.waitForFunction(()=>!!globalThis.__SP__&&!!document.querySelector('.screen'));
   await c.page.waitForSelector('.lobby-screen');await panel();
-  assert.equal(await c.page.$$eval('[data-support-picked]',els=>els.length),4);
+  assert.equal(await c.page.$$eval('.lo-support__check input:checked',els=>els.length),6);
   await c.page.click('.lo-back');
   await c.click('.mode-card','独立模拟');await c.click('.diff-card','标准模拟');
   await c.click('.create-box button','开始独立模拟');await c.waitFor(s=>!!s.room,'solo room');
@@ -116,7 +125,7 @@ test('external roster: two choices per tier, no duplicate, removal, reload persi
   await c.page.evaluate(async()=>(await import('/js/screens/loadout.js')).openLoadout('lobby'));
   await c.page.waitForSelector('[data-testid="support-open"]');
   await c.page.click('[data-testid="support-open"]');
-  assert.equal(await c.page.$$eval('.lo-support button',els=>els.every(e=>e.disabled)),true);
+  assert.equal(await c.page.$$eval('.lo-support__check input',els=>els.every(e=>e.disabled)),true);
   assert.deepEqual(problemsOf([c]),[]);
  }finally{await c.close();await srv.stop();}
 });
