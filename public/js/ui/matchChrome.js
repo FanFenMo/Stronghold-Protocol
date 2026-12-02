@@ -12,6 +12,7 @@ import { toastError } from './toasts.js';
 import { net } from '../net.js';
 import { store, useStore, shallowEqual, emptyMatch, createStore, isSpectating } from '../store.js';
 import { GIcon } from './gameComponents.js';
+import { RoomVoiceButton } from './roomVoice.js';
 import { GuideButton } from './guide.js';
 import { UltimateLevelTag } from './ultimateDifficulty.js';
 
@@ -136,6 +137,7 @@ export function StepHeader({ step, of, title, micro, pub, total, onExit }) {
       <h1 class="stephead__title"><b class="num">${step}</b><span class="num stephead__of">/${of}</span>${title}</h1>
     </div>
     <div class="stephead__right">
+      <${RoomVoiceButton} />
       <${GuideButton} class="stephead__guide" variant="secondary" />
       <${Countdown} deadline=${pub?.deadline} total=${total ?? undefined} size="md" />
     </div>

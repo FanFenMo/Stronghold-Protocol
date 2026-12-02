@@ -18,6 +18,7 @@ import {
 } from '../ui/components.js';
 import { toast, toastError } from '../ui/toasts.js';
 import { copyText } from '../ui/clipboard.js';
+import { RoomVoiceButton } from '../ui/roomVoice.js';
 import { GuideButton } from '../ui/guide.js';
 import { LoadoutButton } from './loadout.js';
 import { ShopButton } from './trophyShop.js';
@@ -284,6 +285,7 @@ export function RoomScreen() {
           <${PingPill} ms=${conn.ping} online=${online} />
           <${MicroLabel}>当前延迟<//>
         </div>
+        <${RoomVoiceButton} />
         <${GuideButton} class="room-guide" variant="secondary" />
       </div>
       <div class="topbar__center">

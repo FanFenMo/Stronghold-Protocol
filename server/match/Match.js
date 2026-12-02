@@ -27,7 +27,7 @@ import { MatchSetupVote } from './match/setupVote.js';
 //   opts.data        frozen game data (server/data.js getData()); may lack keys while data is generated
 //   opts.log         { info, warn, error, debug }
 //   opts.now         () => ms epoch             injectable clock (Date.now in production)
-//   opts.send(playerId, msg) → boolean          unicast; never throws; silently drops for bots, disconnected
+//   opts.send(playerId, msg, encoded?) → boolean          unicast; never throws; silently drops for bots, disconnected
 //                                              or departed players (they get a full resync on reconnect).
 //                                              `b.snap` frames may be dropped under backpressure.
 //   opts.broadcast(msg) → void                  to every connected, non-departed human of the room.
@@ -763,11 +763,11 @@ export class Match {
 
   // ---- messaging
 
-  sendTo(playerId, msg) {
+  sendTo(playerId, msg, encoded) {
     if (this.disposed) return false;
     const ps = this.players.get(playerId) || this.spectators.get(playerId);
     if (!ps || ps.isBot || ps.left) return false;
-    try { return !!this.sendFn(playerId, msg); } catch (e) { this.reportError('send', e); return false; }
+    try { return !!this.sendFn(playerId, msg, encoded); } catch (e) { this.reportError('send', e); return false; }
   }
 
   broadcast(msg) {
@@ -826,7 +826,7 @@ export class Match {
     const json = JSON.stringify(view);
     if (!force && json === ps._lastPriv) return;
     ps._lastPriv = json;
-    this.sendTo(ps.playerId, view);
+    this.sendTo(ps.playerId, view, json);
   }
 
   _maybeSendPublic(force) {

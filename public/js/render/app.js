@@ -1669,7 +1669,10 @@ export async function createFieldView(host, options = {}) {
     const dt = Math.min(0.1, Math.max(0, dtRaw));
     if (dtRaw < 0.25) frameMs = frameMs * 0.9 + dtRaw * 1000 * 0.1;
     fps = 1000 / Math.max(1, frameMs);
-    adaptLoad(dtRaw);
+    const idlePrep = mode === 'prep' && settings.quality === 'low' && !dragState && !camTo && !pending.size;
+    const fpsCap = idlePrep ? 30 : 0;
+    if (app.ticker.maxFPS !== fpsCap) app.ticker.maxFPS = fpsCap;
+    if (!idlePrep) adaptLoad(dtRaw);
     vp.width = Math.max(1, host.clientWidth || 1); vp.height = Math.max(1, host.clientHeight || 1);
     clock += dt;
     if ((globalThis.devicePixelRatio || 1) !== lastDpr) { lastDpr = globalThis.devicePixelRatio || 1; resize(); }

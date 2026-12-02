@@ -41,6 +41,8 @@ import { TitleScreen, sanitizeName } from './screens/title.js';
 import { LobbyScreen, rememberRoom, parseRoomParam } from './screens/lobby.js';
 import { RoomScreen } from './screens/room.js';
 import { GameScreen } from './screens/game.js';
+import { installRoomVoice } from './roomVoice.js';
+import { RoomVoicePanel } from './ui/roomVoice.js';
 import { installAudio } from './audio.js';
 import { settingsStore } from './ui/settings.js';
 import { GuideHost } from './ui/guide.js';
@@ -287,6 +289,7 @@ function App() {
   return html`<div class="app-root">
     <div class="app-bg" aria-hidden="true"></div>
     ${error ? html`<${ScreenCrashed} error=${error} reset=${resetError} />` : html`<${Screen} key=${route} />`}
+    <${RoomVoicePanel} />
     <${ConnectionBanner} />
     <${ToastHost} />
     <${UiHosts} />
@@ -351,6 +354,7 @@ async function boot() {
   }));
 
   wireNet();
+  installRoomVoice();
   installLoadoutSync({ net });
   installProfileSync();
   installStatsRecorder(store);
