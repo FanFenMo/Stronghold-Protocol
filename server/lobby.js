@@ -86,6 +86,7 @@ import { checkSupportOperators, EMPTY_SUPPORT_OPERATORS } from '../shared/suppor
 import { encode, isDroppable, isErrCode, sendRaw, sendSession } from './net.js';
 import { getData as defaultGetData, lookup } from './data.js';
 import { Match as DefaultMatch } from './match/Match.js';
+import { RoomVoice } from './roomVoice.js';
 import { ProfileService } from './profileService.js';
 
 /** Room code alphabet: uppercase letters without I and O (and no digits, so no 0/1). */
@@ -137,6 +138,7 @@ export class Room {
     this.seats = new Array(MAX_SEATS).fill(null);
     /** @type {{ playerId: string, name: string, connected: boolean }[]} spectator seats, ≤ MAX_SPECTATORS (header) */
     this.spectators = [];
+    this.voice = new RoomVoice();
     /** @type {any} running Match instance */
     this.match = null;
     /** @type {{ live: boolean, ended: boolean, disposed: boolean, match: any } | null} */
@@ -264,6 +266,7 @@ export class Lobby {
       }
       return;
     }
+    if (resumed && !repeat) room.voice.leave(session.playerId);
     session.notice = null;
     session.pendingResult = null;
     // a player seat, or a spectator seat (header): both carry `connected` / `name`
@@ -287,6 +290,10 @@ export class Lobby {
    * @returns {{ ok: true } | { error: string, detail?: string }}
    */
   onMessage(session, msg) {
+    if (msg.t.startsWith('voice.')) {
+      const room = this.roomOf(session);
+      return room ? room.voice.handle(room, session, msg, this.now()) : fail(ERR.NOT_IN_ROOM);
+    }
     if (msg.t.startsWith('profile.')) return this.profiles?.handle(session, msg) ?? fail(ERR.INTERNAL, '玩家档案未启用');
     if (msg.t.startsWith('shop.')) return this.profiles?.shop(session, msg) ?? fail(ERR.INTERNAL, '玩家档案未启用');
     switch (msg.t) {
@@ -317,6 +324,7 @@ export class Lobby {
     // a solo run may be resumed within singleReconnectTime (24 h); everything else keeps the registry's window
     session.resumeWindowMs = room && room.match && room.mode === 'solo' ? this.soloResumeWindowMs() : null;
     if (!room) return;
+    room.voice.leave(session.playerId);
     const player = room.seatOf(session.playerId);
     const seat = player || room.spectatorOf(session.playerId);
     seat.connected = false;
@@ -652,7 +660,7 @@ export class Lobby {
         data: this.safeData(),
         log: this.log,
         now: this.now,
-        send: (playerId, msg) => (ctx.live ? this.matchSend(room, ctx, playerId, msg) : false),
+        send: (playerId, msg, encoded) => (ctx.live ? this.matchSend(room, ctx, playerId, msg, encoded) : false),
         broadcast: (msg) => { if (ctx.live) this.matchBroadcast(room, ctx, msg); },
         onEnd: (summary) => this.onMatchEnd(room, ctx, summary),
       });
@@ -702,12 +710,12 @@ export class Lobby {
   }
 
   /** Match unicast; m.result frames are also kept for the replay. */
-  matchSend(room, ctx, playerId, msg) {
+  matchSend(room, ctx, playerId, msg, encoded) {
     if (msg && msg.t === 'm.result') {
       const data = encode(msg);
       if (data != null) ctx.results.set(playerId, data);
     }
-    return this.sendToPlayer(room, playerId, msg);
+    return this.sendToPlayer(room, playerId, msg, encoded);
   }
 
   /** Match broadcast; the latest m.public and a broadcast m.result are also kept for the replay. */
@@ -902,6 +910,7 @@ export class Lobby {
    * @param {Room} room @param {string} playerId
    */
   removeMember(room, playerId) {
+    room.voice.leave(playerId);
     const session = this.registry.byId(playerId);
     if (session && session.roomCode === room.code) session.roomCode = null;
     this.clearGrace(playerId);
@@ -977,6 +986,7 @@ export class Lobby {
   disposeRoom(room, reason) {
     if (room.disposed) return;
     room.disposed = true;
+    room.voice.members.clear();
     if (this.rooms.get(room.code) === room) this.rooms.delete(room.code);
     const ctx = room.matchCtx;
     room.match = null;
@@ -1049,12 +1059,13 @@ export class Lobby {
   }
 
   /** Match unicast. @returns {boolean} */
-  sendToPlayer(room, playerId, msg) {
+  sendToPlayer(room, playerId, msg, encoded) {
     if (room.disposed) return false;
     const seat = room.seatOf(playerId) || room.spectatorOf(playerId);
     if (!seat || seat.isBot || seat.left) return false;
     const session = this.registry.byId(playerId);
     if (!session || session.roomCode !== room.code) return false;
+    if (encoded !== undefined) return session.connected && sendRaw(session.ws, encoded);
     return sendSession(session, msg);
   }
 }

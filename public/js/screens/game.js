@@ -84,6 +84,7 @@ import { Ticker } from '../ui/ticker.js';
 import { EmoteWheel } from '../ui/emotes.js';
 import { EffectsList } from '../ui/effectsList.js';
 import { CombatHud } from '../ui/combatHud.js';
+import { RoomVoiceButton } from '../ui/roomVoice.js';
 import { SettingsModal } from '../ui/settings.js';
 import { ExitModal, AwayOverlay, awayStore } from '../ui/matchChrome.js';
 import { openGuide } from '../ui/guide.js';
@@ -348,7 +349,17 @@ function MatchScreen() {
   // ---- field view wiring ---------------------------------------------------------------------------------
   const lastFieldRef = useRef(null);
   const viewModeRef = useRef(null);
-  const snapUnitsRef = useRef(new Map());
+  const snapUnitsRef = useRef([]);
+  const snapIndexRef = useRef(null);
+  function snapshotUnit(id) {
+    if (id == null) return undefined;
+    if (!snapIndexRef.current) {
+      const byId = new Map();
+      for (const unit of snapUnitsRef.current) if (Array.isArray(unit)) byId.set(unit[0], unit);
+      snapIndexRef.current = byId;
+    }
+    return snapIndexRef.current.get(id);
+  }
   const hudRef = useRef(null);
   // b.ev / b.snap that arrive before the UI entered their field (the battle's first ticks race the m.public /
   // m.field re-render): kept per fieldId and replayed on enter so no unit's 'spawn' UnitInfo is ever lost.
@@ -419,7 +430,8 @@ function MatchScreen() {
     lastFieldRef.current = field.fieldId;
     reentryRef.current = null;
     viewModeRef.current = 'battle';
-    snapUnitsRef.current = new Map();
+    snapUnitsRef.current = [];
+    snapIndexRef.current = null;
     view.enterBattle(field);
     const early = evBufRef.current.get(field.fieldId);
     evBufRef.current.delete(field.fieldId);
@@ -455,6 +467,8 @@ function MatchScreen() {
     }
     if (earlySnap) {
       view.pushSnapshot(earlySnap);
+      snapUnitsRef.current = earlySnap.units || [];
+      snapIndexRef.current = null;
       hudRef.current = snapHud(earlySnap);
       setHud(hudRef.current);
     }
@@ -484,9 +498,8 @@ function MatchScreen() {
       }
       view?.pushSnapshot(snap);
       if (Array.isArray(snap.units)) {
-        const mp = new Map();
-        for (const t of snap.units) if (Array.isArray(t)) mp.set(t[0], t);
-        snapUnitsRef.current = mp;
+        snapUnitsRef.current = snap.units;
+        snapIndexRef.current = null;
       }
       hudRef.current = snapHud(snap);
       const dt = performance.now() - last;
@@ -909,7 +922,7 @@ function MatchScreen() {
         if (!t || !Number.isInteger(t.row) || !Number.isInteger(t.col)) return;
         const L = live.current;
         const [row, col] = L.terrainTile(t.row, t.col);
-        const device = L.combat ? deviceTipAt(L.terrainStage,row,col,{units:L.field?.units,snap:[...snapUnitsRef.current.values()]}) : deviceInfo(L.terrainStage,row,col);
+        const device = L.combat ? deviceTipAt(L.terrainStage,row,col,{units:L.field?.units,snap:snapUnitsRef.current}) : deviceInfo(L.terrainStage,row,col);
         if (device) { audio.sfx('click',{volume:.4});setSel(null);setDetail({kind:'device',device});return; }
         const info = terrainInfo(L.terrainStage, row, col);
         if (!info) return;
@@ -1074,7 +1087,7 @@ function MatchScreen() {
   useEffect(() => { if (detail && !resolved && detail.kind === 'piece') setDetail(null); }, [resolved]);
   const snapHp = (() => {
     const id = resolved?.unitId;
-    const t = id != null ? snapUnitsRef.current.get(id) : null;
+    const t = snapshotUnit(id);
     return t ? { hp: t[3], max: t[4] } : null;
   })();
 
@@ -1278,7 +1291,7 @@ function MatchScreen() {
 
 
   const cardRange = !drag && !facing && !pen ? inspectRange({target:detailTarget,detail:resolved,pieces:placeCtx.pieces,showPrep,field,
-    snapshot:snapUnitsRef.current.get(resolved?.unitId),live:typeof liveStats==='function'?liveStats():liveStats,loadout:detailLoadout,getChess:id=>data.lookup('chess',id)}) : null;
+    snapshot:snapshotUnit(resolved?.unitId),live:typeof liveStats==='function'?liveStats():liveStats,loadout:detailLoadout,getChess:id=>data.lookup('chess',id)}) : null;
   const rangeKey = JSON.stringify(cardRange);
   useEffect(() => {
     if (!view || drag || facing || pen) return;
@@ -1368,6 +1381,7 @@ function MatchScreen() {
       <${Ticker} />
 
       <div class="gm__corner">
+        <${RoomVoiceButton} />
         ${spectator ? null : html`<${EmoteWheel} open=${emoteOpen} onToggle=${setEmoteOpen} onSend=${(id) => actions.emote(id)} disabled=${conn.status !== 'online'} />`}
         <button type="button" class="gm__gear" aria-label="设置" title="设置" onClick=${() => setSettingsOpen(true)}><${GIcon} name="gear" /></button>
         <button type="button" class="gm__gear gm__guide" aria-label="玩法说明" title="玩法说明" onClick=${() => openGuide(0)}><${Icon} name="book" /></button>

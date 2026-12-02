@@ -216,6 +216,22 @@ server {
 
 https / wss 说明：页面通过 https 打开时客户端自动连接 `wss://同一域名/ws`；http 时用 `ws://`。服务器本身只提供 http，证书由代理 / 隧道负责。代理与服务器在同一台机器或内网时，`TRUST_PROXY=auto` 会信任它的 `X-Forwarded-For` / `X-Real-IP`；代理在公网另一台机器上时设 `TRUST_PROXY=1`（同时确保游戏端口只对代理开放）。
 
+### 2.5 四人队伍语音
+
+合作房间的真人玩家点击麦克风按钮加入，页面才会申请麦克风权限。游戏页面使用可信 HTTPS，开发机可以使用 localhost。其他设备访问普通 HTTP 局域网地址时仍可玩游戏，开启麦克风需要切换到 HTTPS。队友音量可以在语音面板里调节。离开面板后持续通话，点击「退出语音」或离开房间时释放麦克风。
+
+同一局域网可以直接建连。跨网开服时，在游戏进程的环境中设置下表参数并在下次正常启动时生效。配置为空时，浏览器只尝试本地候选地址。游戏服负责建立连接，每名玩家向至多三名队友发送单声道 Opus 音频，每路目标上限约 20 kbit/s，另计传输开销。
+
+| 游戏服环境变量 | 填写内容 |
+|---|---|
+| `SP_VOICE_STUN_URLS` | 一个或多个 STUN 地址，用逗号分隔，例如 `stun:rtc.example.com:3478` |
+| `SP_VOICE_TURN_URLS` | 独立中继地址，例如 `turn:rtc.example.com:3478?transport=udp,turns:rtc.example.com:5349?transport=tcp` |
+| `SP_VOICE_TURN_SECRET` | 与独立 coturn 的 `static-auth-secret` 相同的随机密钥，通过部署环境注入。coturn 启用 `use-auth-secret` 并设置自己的 `realm` |
+
+两个 TURN 变量齐备时，游戏服才会向已加入的真人席位签发 12 小时有效的凭据。上述域名仅作格式示例。使用独立主机或托管服务承载中继带宽，按中继服务配置开放监听与媒体中继端口，并设置带宽和分配配额。网页的 HTTPS 隧道只覆盖页面和游戏 WebSocket，TURN 需要玩家网络可以直接访问的地址。[coturn 服务端参数](https://github.com/coturn/coturn/blob/master/README.turnserver)
+
+异地联调时让四台设备互听，在 Chromium 的 `chrome://webrtc-internals` 查看每条连接选中的候选对。有一端是 `relay` 表示该链路使用 TURN；`host`、`srflx` 或 `prflx` 组成的候选对表示直连。若部分队友失败，可退出再加入语音重试，游戏继续运行。游戏连接中断后，需要重新加入语音。
+
 ## 3. Docker
 
 ```bash

@@ -291,6 +291,10 @@ export function checkLoadoutOps(ops, isOperator) {
 
 
 export const C2S = {
+  'voice.join': { code: isId, key: isId },
+  'voice.leave': { code: isId, key: isId },
+  'voice.signal': { code: isId, key: isId, to: isId, peerKey: isId,
+    type: (v) => v === 'offer' || v === 'answer', sdp: (v) => isStr(v, 16384) && v.startsWith('v=0') },
   // session & lobby
   hello: { name: (v) => isStr(v, NAME_MAX_LEN) && v.trim().length > 0, token: (v) => v == null || isStr(v, 64), version: (v) => v == null || isInt(v, 0, 1e6), $optional: ['token', 'version'] },
   ping: { c: (v) => typeof v === 'number' && Number.isFinite(v) },
@@ -375,6 +379,7 @@ export const S2C = [
   'welcome', 'ok', 'error', 'pong',
   'profile.wallet', 'profile.storageError',
   'm.shopReward',
+  'voice.ready', 'voice.member', 'voice.left', 'voice.signal',
   'room.state', 'room.closed',
   'm.public', 'm.private', 'm.field', 'm.toast', 'm.ticker', 'm.emote', 'm.result',
   // m.unitStats { seq, round, units: [unitStatsEntry] } — the answer to g.unitStats (the requester only)
